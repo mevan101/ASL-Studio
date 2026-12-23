@@ -1,0 +1,418 @@
+import { type HandFeatures, handFrame } from './features'
+import type { FaceObs, HandObs, Obs } from './observe'
+import { partOf } from './observe'
+import { scoreShape, SHAPES } from './shapes'
+import { type Key, landmarks, type Loc, type Pair, type Part, type Place, placeKeys, type Sign } from './sign'
+import { add, angle, clamp, dot, type Frame, len, norm, sub, type V3 } from './vec'
+
+/** The five things that make a sign that sign. */
+export type Param = 'shape' | 'palm' | 'place' | 'move' | 'face'
+export const PARAM_NAME: Record<Param, string> = {
+  shape: 'Handshape', palm: 'Palm', place: 'Location', move: 'Movement', face: 'Face',
+}
+export interface Verdict {
+  pass: boolean
+  /** 0..1 per parameter. A parameter that does not apply is absent. */
+  scores: Partial<Record<Param, number>>
+  overall: number
+  /** What to fix first. */
+  worst?: Param
+  hint: string
+  /** How many of the sign's key poses have been reached, in order. */
+  reached: number
+  steps: number
+}
+
+export const PASS = 0.5
+const WINDOW = 3
+
+interface Target {
+  key: Key
+  frame: Frame
+  points: V3[]
+  part: V3
+}
+interface Step {
+  main: Target
+  other?: Target
+}
+export interface Goal {
+  sign: Sign
+  steps: Step[]
+  twoHanded: boolean
+  /** Expected displacement of the main palm between steps. */
+  moves: { from: number; to: number; by: V3 }[]
+  circle?: 'front' | 'side' | 'floor'
+  wantsFace?: 'wh' | 'shake'
+}
+
+const target = (key: Key, p: Pair['main']): Target => {
+  const points = landmarks(p)
+  return { key, frame: handFrame(points), points, part: partOf(points, key.part) }
+}
+
+export function goalFor(sign: Sign): Goal {
+  const placed = placeKeys(sign)
+  const at = <T,>(l: T[], i: number) => l[Math.min(i, l.length - 1)]
+  const steps = placed.map((p, i): Step => ({
+    main: target(at(sign.keys, i), p.main),
+    other: p.other && target(
+      sign.other === 'mirror'
+        ? at(sign.keys, sign.motion?.alternate ? (i + 1) % sign.keys.length : i)
+        : at(sign.other as Key[], i),
+      p.other,
+    ),
+  }))
+  const palms = steps.map((s) => partOf(s.main.points, 'palm'))
+  // Bounces in one direction (GRANDMOTHER) are one movement to a camera that is poor at depth.
+  const moves: Goal['moves'] = []
+  palms.slice(1).forEach((p, i) => {
+    const by = sub(p, palms[i])
+    const last = moves[moves.length - 1]
+    if (last && len(by) > 0.02 && len(last.by) > 0.02 && angle(last.by, by) < 40) Object.assign(last, { to: i + 1, by: add(last.by, by) })
+    else moves.push({ from: i, to: i + 1, by })
+  })
+  return {
+    sign,
+    steps,
+    twoHanded: !!sign.other,
+    moves,
+    circle: sign.motion?.circle?.plane,
+    wantsFace: sign.face?.brow === -1 && sign.topic === 'questions' ? 'wh' : sign.face?.head === 'shake' && /^(DONT|NOT)/.test(sign.gloss) ? 'shake' : undefined,
+  }
+}
+
+// ---- how close is close enough (metres) ----
+const REACH: Record<Place, number> = {
+  crown: 0.09, forehead: 0.07, temple: 0.062, eye: 0.075, ear: 0.07, nose: 0.06, cheek: 0.056, mouth: 0.062, chin: 0.065, neck: 0.08,
+  shoulder: 0.14, chest: 0.13, sideChest: 0.14, farChest: 0.14, belly: 0.17,
+  front: 0.24, center: 0.22, low: 0.24, beside: 0.24,
+}
+const NAMES: Record<Place, string> = {
+  crown: 'the top of your head', forehead: 'your forehead', temple: 'your temple', eye: 'your eye', ear: 'your ear', nose: 'your nose',
+  cheek: 'your cheek', mouth: 'your mouth', chin: 'your chin', neck: 'your neck', shoulder: 'your shoulder', chest: 'your chest',
+  sideChest: 'your chest', farChest: 'your heart', belly: 'your belly', front: 'the space in front of you', center: 'the space in front of you',
+  low: 'waist height', beside: 'the space beside your head',
+}
+const PARTS: Record<Part, string> = {
+  palm: 'palm', back: 'back of your hand', wrist: 'wrist', heel: 'heel of your hand', side: 'index side', edge: 'pinky side',
+  knuckles: 'knuckles', tips: 'fingertips', index: 'index fingertip', middle: 'middle fingertip', pinky: 'pinky tip', thumb: 'thumb tip',
+}
+export const placeName = (l: Loc) => (l.startsWith('other:') ? 'your other hand' : NAMES[l as Place])
+
+const soft = (miss: number) => Math.exp(-0.69 * miss * miss) // 1 at a hit, 0.5 at the edge of tolerance
+
+function poseScore(o: HandObs, t: Target) {
+  const palm = angle(o.frame.z, t.frame.z)
+  const dir = angle(o.frame.y, t.frame.y)
+  return soft(Math.max(palm / 62, dir / 58) * 0.75 + Math.min(palm / 62, dir / 58) * 0.25)
+}
+const mirror = (p: V3): V3 => [-p[0], p[1], p[2]]
+
+function placeScore(o: HandObs, t: Target, other?: HandObs, otherT?: Target): { score: number; off: V3 } {
+  const { loc, part } = t.key
+  const at = partOf(o.points, part)
+  if (loc.startsWith('other:')) {
+    if (!other || !otherT) return { score: 0, off: [0, 0, 0] }
+    // Compare where the hands are relative to each other, seen from the front.
+    const p = loc.slice(6) as Part
+    const want = sub(t.part, mirror(partOf(otherT.points, p)))
+    const have = sub(at, mirror(partOf(other.points, p)))
+    const off: V3 = [want[0] - have[0], want[1] - have[1], 0]
+    return { score: soft(len(off) / 0.095), off }
+  }
+  const off: V3 = [t.part[0] - at[0], t.part[1] - at[1], 0]
+  return { score: soft(len(off) / REACH[loc as Place]), off }
+}
+
+/** Shapes the camera mixes up. A learner's shape must fit its target about as well as these. */
+const LOOKALIKES = [
+  ['A', 'S', 'T', 'N', 'M', 'E', 'thumb'],
+  ['X', 'T', '1', 'S', 'D', 'G'],
+  ['U', 'V', 'R', 'K', '3'],
+  ['C', 'O', 'F', 'E', 'D', '8', 'flat'],
+  ['B', '4', '5', 'W', '7', '8', 'F', 'flat'],
+  ['I', 'Y', 'S', 'ILY'],
+  ['L', 'G', '1', '3'],
+]
+const rivals = (shape: string) => [...new Set(LOOKALIKES.filter((l) => l.includes(shape)).flat())].filter((x) => x !== shape)
+
+const blendFeatures = (a: HandFeatures, b: HandFeatures, k: number): HandFeatures => {
+  const m = <T extends number[]>(x: T, y: T) => x.map((v, i) => v + (y[i] - v) * k) as T
+  return {
+    mcp: m(a.mcp, b.mcp), pip: m(a.pip, b.pip), lean: m(a.lean, b.lean), tip: m(a.tip, b.tip), ip: m(a.ip, b.ip),
+    touch: m(a.touch, b.touch), mid: m(a.mid, b.mid), cross: a.cross + (b.cross - a.cross) * k, gap: m(a.gap, b.gap),
+  }
+}
+
+interface Cell {
+  q: number
+  shape: number
+  palm: number
+  place: number
+}
+
+function look(step: Step, main?: HandObs, other?: HandObs): Cell {
+  if (!main) return { q: 0, shape: 0, palm: 0, place: 0 }
+  let shape = scoreShape(main.features, SHAPES[step.main.key.shape]).score
+  let palm = poseScore(main, step.main)
+  let place = placeScore(main, step.main, other, step.other).score
+  if (step.other) {
+    if (!other) return { q: 0.02, shape: shape * 0.5, palm: palm * 0.5, place: 0 }
+    // The supporting hand is judged more kindly: it is often half hidden.
+    const kind = (v: number) => 0.45 + 0.55 * v
+    shape *= kind(scoreShape(other.features, SHAPES[step.other.key.shape]).score)
+    palm *= kind(poseScore(other, step.other))
+    if (!step.main.key.loc.startsWith('other:')) place *= kind(placeScore(other, step.other).score)
+  }
+  return { q: Math.cbrt(shape * palm * place), shape, palm, place }
+}
+
+/** Pick the hand the learner is signing with. One-handed signs may be made with either. */
+function handsOf(o: Obs, leftHanded: boolean, two: boolean): [HandObs?, HandObs?] {
+  const [main, other] = leftHanded ? [o.left, o.right] : [o.right, o.left]
+  if (!two && !main && other) return [other, undefined]
+  return [main, other]
+}
+
+const say = (v: V3, leftHanded: boolean): string => {
+  const [x, y] = v
+  if (Math.abs(y) > Math.abs(x)) return y > 0 ? 'higher' : 'lower'
+  const toContra = x > 0
+  return toContra !== leftHanded ? 'to your left' : 'to your right'
+}
+const facing = (z: V3, leftHanded: boolean): string => {
+  const a = z.map(Math.abs)
+  if (a[1] >= a[0] && a[1] >= a[2]) return z[1] > 0 ? 'up' : 'down'
+  if (a[2] >= a[0]) return z[2] > 0 ? 'away from you' : 'towards you'
+  return z[0] > 0 !== leftHanded ? 'to your left' : 'to your right'
+}
+
+/**
+ * Watches a stream of observations and judges it against one sign.
+ *
+ * A sign is a short list of key poses. We look for the best in-order match of those
+ * poses in the last few seconds, then score each parameter on the matched frames and
+ * the movement on the path between them.
+ */
+export class Coach {
+  readonly goal: Goal
+  private frames: { o: Obs; main?: HandObs; other?: HandObs; cells: Cell[] }[] = []
+  private held = 0
+  /** Smoothed handshape, for signs that are nothing but a handshape. */
+  private calm?: HandFeatures
+  private best: Verdict | undefined
+
+  constructor(sign: Sign, private leftHanded = false) {
+    this.goal = goalFor(sign)
+  }
+
+  reset() {
+    this.frames = []
+    this.held = 0
+    this.calm = undefined
+    this.best = undefined
+  }
+  /** The best attempt so far, for logging what was hard. */
+  get bestVerdict() {
+    return this.best
+  }
+
+  push(o: Obs): Verdict {
+    const { steps, twoHanded } = this.goal
+    const [main, other] = handsOf(o, this.leftHanded, twoHanded)
+    const cells = steps.map((s) => look(s, main, other))
+    if (main && this.isStill) {
+      this.calm = this.calm ? blendFeatures(this.calm, main.features, 0.3) : main.features
+      const id = steps[0].main.key.shape
+      const mine = scoreShape(this.calm, SHAPES[id]).score
+      const rival = Math.max(0, ...rivals(id).map((x) => scoreShape(this.calm!, SHAPES[x]).score))
+      cells[0].shape = mine * clamp(1 - Math.max(0, rival - mine - 0.03) * 2.2)
+      cells[0].q = Math.cbrt(cells[0].shape * cells[0].palm * cells[0].place)
+    } else if (main) {
+      // Key poses are where a sign pauses or turns. A hand rushing past does not count.
+      const back = this.frames.findLast((f) => o.t - f.o.t >= 0.08)?.main
+      const speed = back ? Math.hypot(main.palm[0] - back.palm[0], main.palm[1] - back.palm[1]) / 0.1 : 0
+      const rush = soft(Math.max(0, speed - 0.35) / 0.35)
+      for (const c of cells) c.q *= rush
+    }
+    this.frames.push({ o, main, other, cells })
+    while (this.frames.length && o.t - this.frames[0].o.t > WINDOW) this.frames.shift()
+    const v = this.judge()
+    if (!this.best || v.overall > this.best.overall) this.best = v
+    return v
+  }
+
+  private get isStill() {
+    return this.goal.steps.length === 1 && !this.goal.circle
+  }
+
+  private judge(): Verdict {
+    const { steps, twoHanded } = this.goal
+    const F = this.frames
+    const now = F[F.length - 1]
+    const n = steps.length
+    const none = (hint: string): Verdict => ({ pass: false, scores: {}, overall: 0, hint, reached: 0, steps: n })
+    if (!now.main) {
+      return none(twoHanded && now.other ? 'This sign needs both hands' : 'Raise your hands so the camera can see them')
+    }
+
+    // Best in-order match of steps to frames (dynamic programming, small gap between steps).
+    const GAP = 0.07
+    const score: number[][] = []
+    const from: number[][] = []
+    for (let j = 0; j < n; j++) {
+      score.push([])
+      from.push([])
+      let bestI = -1
+      let k = 0
+      for (let i = 0; i < F.length; i++) {
+        if (j === 0) {
+          score[0][i] = F[i].cells[0].q
+          from[0][i] = -1
+          continue
+        }
+        while (k < i && F[i].o.t - F[k].o.t >= GAP) {
+          if (bestI < 0 || score[j - 1][k] > score[j - 1][bestI]) bestI = k
+          k++
+        }
+        score[j][i] = bestI < 0 ? 0 : score[j - 1][bestI] + F[i].cells[j].q
+        from[j][i] = bestI
+      }
+    }
+    let end = F.length - 1
+    for (let i = 0; i < F.length; i++) if (score[n - 1][i] > score[n - 1][end]) end = i
+    const match: number[] = []
+    for (let j = n - 1, i = end; j >= 0 && i >= 0; i = from[j][i], j--) match.unshift(i)
+    if (match.length < n) match.unshift(...Array(n - match.length).fill(0))
+
+    const cells = match.map((i, j) => F[i].cells[j])
+    // Poses that were only brushed past have a low q; make every score feel that.
+    const brushed = Math.min(...cells.map((c) => clamp(c.q / Math.max(0.05, Math.cbrt(c.shape * c.palm * c.place)))))
+    const low = (f: (c: Cell) => number) => {
+      const v = cells.map(f)
+      return 0.6 * Math.min(...v) + (0.4 * v.reduce((a, b) => a + b, 0)) / v.length
+    }
+    const scores: Verdict['scores'] = { shape: low((c) => c.shape), palm: low((c) => c.palm), place: low((c) => c.place) }
+    const move = this.moveScore(match)
+    if (move !== undefined) scores.move = move
+    const face = this.faceScore()
+    if (face !== undefined) scores.face = face
+
+    let reached = 0
+    while (reached < n && cells[reached].q > PASS) reached++
+
+    // Face is coached, never a gate: glasses, beards and dim rooms all confuse the tracker.
+    const gates = (['shape', 'palm', 'place', 'move'] as const).filter((p) => scores[p] !== undefined)
+    const worst = gates.reduce((a, b) => (scores[b]! < scores[a]! ? b : a))
+    const overall = gates.reduce((s, p) => s + scores[p]!, 0) / gates.length
+    let ok = scores[worst]! >= PASS && overall >= 0.62 && brushed > 0.6
+
+    if (this.isStill) {
+      // A still sign has to be held for a moment, not just passed through.
+      const steady = now.cells[0].q > 0.55 && ok
+      const prev = F[F.length - 2]
+      this.held = steady && prev ? this.held + (now.o.t - prev.o.t) : 0
+      ok = this.held >= 0.45
+      const c = now.cells[0]
+      Object.assign(scores, { shape: c.shape, palm: c.palm, place: c.place })
+    }
+    // Get the hand right first; movement only makes sense after that.
+    const pose = gates.filter((p) => p !== 'move')
+    const weakest = pose.reduce((a, b) => (scores[b]! < scores[a]! ? b : a))
+    const fix = scores.move !== undefined && scores[weakest]! >= PASS && scores.move < scores[weakest]! ? 'move' : weakest
+    return { pass: ok, scores, overall, worst: scores[fix]! < 0.72 ? fix : undefined, hint: this.hint(fix, match, scores[fix]!), reached, steps: n }
+  }
+
+  private moveScore(match: number[]): number | undefined {
+    const F = this.frames
+    if (this.goal.circle) {
+      const now = F[F.length - 1].o.t
+      const pts = F.filter((f) => f.main && now - f.o.t < 1.8).map((f) => f.main!.palm)
+      if (pts.length < 6) return 0
+      const span = (i: 0 | 1) => Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i]))
+      let path = 0
+      for (let i = 1; i < pts.length; i++) path += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+      const r = this.goal.sign.motion!.circle!.r
+      // Going round means covering ground without drifting away.
+      const travel = clamp(path / (r * 4.5))
+      const extent = this.goal.circle === 'front' ? Math.min(span(0), span(1)) : Math.max(span(0), span(1))
+      return Math.min(travel, clamp(extent / (r * 0.9)))
+    }
+    const parts: number[] = []
+    this.goal.moves.forEach(({ by: want, from, to }) => {
+      const l = len(want)
+      if (Math.hypot(want[0], want[1], want[2] * 0.6) < 0.05) return
+      const a = F[match[from]].main
+      const b = F[match[to]].main
+      if (!a || !b) return parts.push(0)
+      const have = sub(b.palm, a.palm)
+      // Depth from one camera is a guess, so trust it less, but keep it when it is all there is.
+      const flat = Math.hypot(want[0], want[1]) / l
+      const trust = flat > 0.55 ? 0.25 : 0.8
+      const w: V3 = [want[0], want[1], want[2] * trust]
+      const h: V3 = [have[0], have[1], have[2] * trust]
+      const along = dot(h, norm(w)) / len(w)
+      const turn = angle(h, w)
+      parts.push(clamp(along / (flat > 0.55 ? 0.55 : 0.45)) * soft(Math.max(0, turn - 25) / 45))
+    })
+    return parts.length ? Math.min(...parts) : undefined
+  }
+
+  private faceScore(): number | undefined {
+    const want = this.goal.wantsFace
+    if (!want) return undefined
+    const faces = this.frames.map((f) => f.o.face).filter((f): f is FaceObs => !!f)
+    if (faces.length < 4) return undefined
+    return want === 'wh' ? clamp(-Math.min(...faces.map((f) => f.brow)) / 0.5) : shakeScore(faces)
+  }
+
+  private hint(p: 'shape' | 'palm' | 'place' | 'move', match: number[], s: number): string {
+    if (s >= 0.72) return this.goal.steps.length === 1 && !this.goal.circle ? 'Hold it there' : 'Looking good, keep going'
+    const F = this.frames
+    const now = F[F.length - 1]
+    // Talk about the step that is weakest right now.
+    const key = p === 'move' ? 'q' : p
+    let j = 0
+    match.forEach((i, k) => {
+      if (F[i].cells[k][key] < F[match[j]].cells[j][key]) j = k
+    })
+    const step = this.goal.steps[j]
+    const f = F[match[j]].main ? F[match[j]] : now
+    if (p === 'shape') return scoreShape(f.main!.features, SHAPES[step.main.key.shape]).hint
+    if (p === 'palm') {
+      const bad = angle(f.main!.frame.z, step.main.frame.z) >= angle(f.main!.frame.y, step.main.frame.y) * 0.9
+      return bad ? `Turn your palm to face ${facing(step.main.frame.z, this.leftHanded)}` : `Point your hand ${facing(step.main.frame.y, this.leftHanded)}`
+    }
+    if (p === 'place') {
+      if (step.other && !f.other) return 'Bring your other hand in too'
+      const { off } = placeScore(f.main!, step.main, f.other, step.other)
+      const { loc, part } = step.main.key
+      return len(off) > 0.16 && !loc.startsWith('other:')
+        ? `Bring your ${PARTS[part]} to ${placeName(loc)}`
+        : `Move your hand a little ${say(off, this.leftHanded)}`
+    }
+    if (this.goal.circle) return 'Keep the circle going, a bit bigger'
+    const big = this.goal.moves.reduce((a, b) => (len(b.by) > len(a) ? b.by : a), [0, 0, 0] as V3)
+    const a = big.map(Math.abs)
+    return a[2] > a[0] && a[2] > a[1]
+      ? `Now move your hand ${big[2] > 0 ? 'forward' : 'back towards you'}`
+      : `Now move your hand ${say(big, this.leftHanded).replace('higher', 'up').replace('lower', 'down')}`
+  }
+}
+
+/** Side-to-side head movement: how far and how often the head changed direction. */
+export function shakeScore(faces: FaceObs[]): number {
+  let turns = 0
+  let anchor = faces[0].yaw
+  let dir = 0
+  for (const f of faces) {
+    const d = f.yaw - anchor
+    if (Math.abs(d) > 7 && Math.sign(d) !== dir) {
+      if (dir) turns++
+      dir = Math.sign(d)
+      anchor = f.yaw
+    } else if (Math.sign(d) === dir) anchor = f.yaw
+  }
+  return clamp(turns / 2)
+}
