@@ -1,0 +1,10 @@
+{
+  "name": "ASL Studio",
+  "short_name": "ASL Studio",
+  "description": "Learn American Sign Language by signing.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffc53d",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
