@@ -1,6 +1,6 @@
-import { BookOpen, ChartBar, GameController, GraduationCap, VideoCamera } from '@phosphor-icons/react'
+import { BookOpen, ChartBar, ChatsCircle, GameController, GraduationCap } from '@phosphor-icons/react'
 import { lazy, Suspense, useEffect } from 'react'
-import { COURSE, LESSONS } from './data/course'
+import { ALL_LESSONS, lessonsFor, pathFor } from './data/paths'
 import { buildLesson } from './data/exercises'
 import { SIGNS, word } from './data/signs'
 import { Learn } from './screens/Learn'
@@ -13,13 +13,17 @@ const Game = lazy(() => import('./screens/Games').then((m) => ({ default: m.Game
 const Dictionary = lazy(() => import('./screens/Dictionary').then((m) => ({ default: m.Dictionary })))
 const SignPage = lazy(() => import('./screens/Dictionary').then((m) => ({ default: m.SignPage })))
 const MirrorPage = lazy(() => import('./screens/Mirror').then((m) => ({ default: m.MirrorPage })))
+const Talk = lazy(() => import('./screens/Talk').then((m) => ({ default: m.Talk })))
+const SceneRoute = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SceneRoute })))
+const SayPage = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SayPage })))
+const IdiomPage = lazy(() => import('./screens/IdiomPage').then((m) => ({ default: m.IdiomPage })))
 const You = lazy(() => import('./screens/You').then((m) => ({ default: m.You })))
 
 const TABS = [
   { path: '', label: 'Learn', icon: GraduationCap },
+  { path: 'talk', label: 'Talk', icon: ChatsCircle },
   { path: 'practice', label: 'Practice', icon: GameController },
   { path: 'dictionary', label: 'Dictionary', icon: BookOpen },
-  { path: 'mirror', label: 'Mirror', icon: VideoCamera },
   { path: 'you', label: 'You', icon: ChartBar },
 ]
 
@@ -34,20 +38,25 @@ export function Logo() {
 
 export function App() {
   const [page = '', id = ''] = useRoute()
-  useProfile()
+  const { age } = useProfile()
+  // Text size and a few spacings follow the age mode.
+  useEffect(() => {
+    document.documentElement.dataset.age = age
+  }, [age])
   useEffect(() => {
     scrollTo(0, 0)
-    const lesson = LESSONS.find((l) => l.id === id)
+    const lesson = ALL_LESSONS.find((l) => l.id === id)
     const name = page === 'lesson' ? lesson?.title : page === 'dictionary' && SIGNS[id] ? word(SIGNS[id]) : TABS.find((t) => t.path === page)?.label
     document.title = page && name ? `${name} · ASL Studio` : 'ASL Studio: learn American Sign Language by signing'
   }, [page, id])
 
   if (page === 'lesson') {
-    const i = LESSONS.findIndex((l) => l.id === id)
-    if (i >= 0) return <Suspense fallback={<Loading />}><LessonRoute key={id} index={i} /></Suspense>
+    if (ALL_LESSONS.some((l) => l.id === id)) return <Suspense fallback={<Loading />}><LessonRoute key={id} id={id} /></Suspense>
   }
+  if (page === 'talk' && id) return <Suspense fallback={<Loading />}><SceneRoute key={id} id={id} /></Suspense>
   if (page === 'play' && id) return <Suspense fallback={<Loading />}><Game key={id} id={id} /></Suspense>
 
+  const tab = page === 'mirror' ? 'practice' : page === 'say' || page === 'idiom' ? 'talk' : page
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>Skip to content</a>
@@ -55,8 +64,8 @@ export function App() {
         <Logo />
         <nav aria-label="Main">
           {TABS.map((t) => (
-            <a key={t.path} href={`#/${t.path}`} aria-current={page === t.path ? 'page' : undefined}>
-              <t.icon size={24} weight={page === t.path ? 'fill' : 'bold'} aria-hidden />
+            <a key={t.path} href={`#/${t.path}`} aria-current={tab === t.path ? 'page' : undefined}>
+              <t.icon size={24} weight={tab === t.path ? 'fill' : 'bold'} aria-hidden />
               {t.label}
             </a>
           ))}
@@ -66,6 +75,9 @@ export function App() {
         <Suspense fallback={<Loading />}>
           {page === 'practice' ? <Practice />
             : page === 'dictionary' ? (SIGNS[id] ? <SignPage key={id} id={id} /> : <Dictionary />)
+            : page === 'talk' ? <Talk />
+            : page === 'say' ? <SayPage key={id} id={id} />
+            : page === 'idiom' ? <IdiomPage key={id} id={id} />
             : page === 'mirror' ? <MirrorPage />
             : page === 'you' ? <You />
             : <Learn />}
@@ -77,15 +89,18 @@ export function App() {
 }
 const Loading = () => <div className="loading" role="status">Setting up the studio</div>
 
-function LessonRoute({ index }: { index: number }) {
-  const l = LESSONS[index]
+function LessonRoute({ id }: { id: string }) {
+  const { age } = useProfile()
+  const mine = lessonsFor(age)
+  const l = ALL_LESSONS.find((x) => x.id === id)!
   return (
     <Player
-      exercises={useLesson(index)} title={l.title} paper={l.unit.paper} cast={COURSE.indexOf(l.unit)}
+      exercises={useLesson(l)} title={l.title} paper={l.unit.paper} cast={Math.max(0, pathFor(age).indexOf(l.unit))}
       onFinish={(s) => {
         const old = get().lessons[l.id]?.stars ?? 0
         set((p) => ({ started: true, lessons: { ...p.lessons, [l.id]: { stars: Math.max(old, s.stars) as 1 | 2 | 3, at: Date.now() } } }))
-        const next = LESSONS[index + 1]
+        const at = mine.findIndex((x) => x.id === id)
+        const next = at < 0 ? undefined : mine[at + 1]
         return { next: next && { label: 'Next lesson', path: `lesson/${next.id}` } }
       }}
     />
@@ -93,8 +108,7 @@ function LessonRoute({ index }: { index: number }) {
 }
 const made = new Map<string, ReturnType<typeof buildLesson>>()
 /** Same questions while you are in a lesson, new ones next time. */
-function useLesson(index: number) {
-  const l = LESSONS[index]
+function useLesson(l: (typeof ALL_LESSONS)[number]) {
   const key = `${l.id}|${get().lessons[l.id]?.at ?? 0}`
   if (!made.has(key)) made.set(key, buildLesson(l, Date.now() % 1e9))
   return made.get(key)!

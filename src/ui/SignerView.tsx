@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { timeline, type Timeline } from '../core/sign'
 import type { Sentence } from '../data/course'
+import { type Age, MODES } from '../data/ages'
 import { SIGNS } from '../data/signs'
 import type { View } from '../signer/stage'
-import { CAST, useProfile } from '../state/store'
+import { castOf, useProfile } from '../state/store'
 
 /** Which member of the cast is on; each unit has its own. */
 export const Cast = createContext(0)
@@ -13,6 +14,8 @@ export interface SignerProps {
   timeline?: Timeline
   faces?: Sentence['faces']
   who?: number
+  /** Someone from another age group's cast. */
+  age?: Age
   /** Show `who` even if the learner picked someone else. */
   fixed?: boolean
   yaw?: number
@@ -39,7 +42,8 @@ export function SignerView(p: SignerProps) {
   const view = useRef<View>(null)
   const profile = useProfile()
   const unitCast = useContext(Cast)
-  const who = profile.signer === 'mix' || p.fixed ? (p.who ?? unitCast) % CAST.length : profile.signer
+  const cast = castOf(p.age ?? profile.age)
+  const who = profile.signer === 'mix' || p.fixed ? (p.who ?? unitCast) % cast.length : profile.signer
   const [failed, setFailed] = useState(broken)
   const [turn, setTurn] = useState(0)
   const play = p.play ?? 'loop'
@@ -60,7 +64,7 @@ export function SignerView(p: SignerProps) {
     const el = canvas.current!
     const v: View = {
       canvas: el, time: 0, playing: false, loop: true, speed: 1, yaw: 0, mirrored: false,
-      look: CAST[0].look, framing: 'bust', visible: false, idle: true, dirty: true,
+      look: castOf('adults')[0].look, framing: 'bust', visible: false, idle: true, dirty: true,
     }
     view.current = v
     let gone = false
@@ -109,13 +113,13 @@ export function SignerView(p: SignerProps) {
 
   useEffect(() => {
     const v = view.current!
-    v.look = CAST[who].look
+    v.look = castOf(p.age ?? profile.age)[who].look
     v.mirrored = profile.leftHanded
-    v.speed = (p.speed ?? 1) * profile.speed
+    v.speed = (p.speed ?? 1) * profile.speed * MODES[profile.age].speed
     v.yaw = (p.yaw ?? 14) + turn
     v.framing = framing
     v.dirty = true
-  }, [who, profile.leftHanded, profile.speed, p.speed, p.yaw, framing, turn])
+  }, [who, p.age, profile.age, profile.leftHanded, profile.speed, p.speed, p.yaw, framing, turn])
 
   const drag = useRef<{ x: number; from: number }>(null)
   if (failed) {

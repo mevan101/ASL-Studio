@@ -56,6 +56,33 @@ function explain(e: unknown): Extract<TrackerState, { at: 'error' }> {
   return { at: 'error', title: 'The hand tracker did not load', fix: 'Check your connection and try again, or carry on without the camera.' }
 }
 
+/**
+ * Remembers which hand is which. The model decides afresh in every frame and sometimes calls
+ * a right hand left for a moment, which turns the whole hand inside out for the coach.
+ */
+export class Sides {
+  private seen: { x: number; y: number; t: number; right: number }[] = []
+
+  /** @param hands wrist-ish position in 0..1, the model's label and how sure it is */
+  label(hands: { x: number; y: number; right: boolean; score: number }[], t: number): boolean[] {
+    const old = this.seen.filter((s) => t - s.t < 500)
+    const next = hands.map((h) => {
+      let from: (typeof old)[number] | undefined
+      for (const s of old) {
+        const d = Math.hypot(s.x - h.x, s.y - h.y)
+        if (d < 0.22 && (!from || d < Math.hypot(from.x - h.x, from.y - h.y))) from = s
+      }
+      if (from) old.splice(old.indexOf(from), 1)
+      return { x: h.x, y: h.y, t, right: (from?.right ?? 0) * 0.85 + (h.right ? h.score : -h.score) }
+    })
+    this.seen = [...next, ...old]
+    const out = next.map((n) => n.right > 0)
+    // Two hands are never the same hand: the surer one keeps its side.
+    if (out.length === 2 && out[0] === out[1]) out[Math.abs(next[0].right) >= Math.abs(next[1].right) ? 1 : 0] = !out[0]
+    return out
+  }
+}
+
 /** Owns the camera. Frames are read in place and never stored or sent. */
 export class Tracker {
   private stream?: MediaStream
@@ -63,6 +90,7 @@ export class Tracker {
   private body?: BodyScale
   private bodyAt = 0
   private brow = new BrowLevel()
+  private sides = new Sides()
   private lastFace: Obs['face']
   private n = 0
   private lastStamp = 0
@@ -148,8 +176,12 @@ export class Tracker {
     const hands: Frame['hands'] = []
     // Without a face, assume a head in the middle of the picture at a normal distance.
     const body = this.body ?? { metres: 0.205 / 0.34, x: aspect / 2, y: 0.5 }
+    const sides = this.sides.label(
+      h.landmarks.map((l, i) => ({ x: l[9].x, y: l[9].y, right: h.handedness[i][0].categoryName === 'Right', score: h.handedness[i][0].score ?? 1 })),
+      now,
+    )
     h.landmarks.forEach((points, i) => {
-      const right = h.handedness[i][0].categoryName === 'Right'
+      const right = sides[i]
       hands.push({ right, points })
       const xyz = (l: { x: number; y: number; z: number }): V3 => [l.x, l.y, l.z]
       const o = observeHand(points.map(xyz), h.worldLandmarks[i].map(xyz), right, aspect, body)

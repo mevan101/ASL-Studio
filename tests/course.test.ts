@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CHANGES, COURSE, LESSONS, SENTENCES } from '../src/data/course'
+import { CHANGES, COURSE, SENTENCES } from '../src/data/course'
+import { AGES } from '../src/data/ages'
+import { ALL_LESSONS as LESSONS, KIDS, lessonsFor } from '../src/data/paths'
 import { buildLesson } from '../src/data/exercises'
 import { SIGN_LIST, SIGNS } from '../src/data/signs'
 import { dueSigns, nextMemory, streak } from '../src/state/store'
@@ -21,10 +23,14 @@ describe('course', () => {
     expect(taught.filter((s, i) => taught.indexOf(s) !== i)).toEqual([])
     expect(SIGN_LIST.map((s) => s.id).filter((s) => !taught.includes(s))).toEqual([])
   })
-  it('teaches signs before a sentence or word needs them', () => {
+  it('never teaches a sign twice to children', () => {
+    const taught = KIDS.flatMap((u) => u.lessons.flatMap((l) => l.signs))
+    expect(taught.filter((s, i) => taught.indexOf(s) !== i)).toEqual([])
+  })
+  it.each(AGES.map((a) => a.id))('teaches %s signs before a sentence or word needs them', (age) => {
     const known = new Set<string>()
     const early: string[] = []
-    for (const l of LESSONS) {
+    for (const l of lessonsFor(age)) {
       l.signs.forEach((s) => known.add(s))
       const need = [...(l.sentences ?? []).flatMap((s) => SENTENCES[s].signs), ...(l.words ?? []).flatMap(letters)]
       need.filter((s) => !known.has(s)).forEach((s) => early.push(`${l.id}: ${s}`))
@@ -46,7 +52,7 @@ describe('exercises', () => {
         if (e.kind === 'meaning' || e.kind === 'pick') {
           expect(e.options).toContain(e.sign)
           expect(new Set(e.options.map((o) => SIGNS[o].en[0])).size).toBe(e.options.length)
-          expect(e.options.length).toBe(e.kind === 'pick' ? 3 : 4)
+          expect(e.options.length).toBe((e.kind === 'pick' ? 3 : 4) - (l.young ? 1 : 0))
         }
         if (e.kind === 'sentence') expect(new Set(e.options).size).toBe(3)
         if (e.kind === 'order') expect(e.tiles.slice(0, e.sentence.signs.length)).not.toEqual(e.sentence.signs)

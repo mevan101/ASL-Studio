@@ -1,6 +1,8 @@
 import type { Param } from '../core/grade'
 import { CHANGES, type Lesson, type Note, type Sentence, SENTENCES } from './course'
+import { ENGLISH_IDIOM, IDIOM } from './idioms'
 import { SIGN_LIST, SIGNS } from './signs'
+import type { Story } from './stories'
 
 export type Exercise =
   | { kind: 'note'; note: Note }
@@ -16,6 +18,11 @@ export type Exercise =
   | { kind: 'order'; sentence: Sentence; tiles: string[] }
   /** Sign a whole sentence to the camera. */
   | { kind: 'perform'; sentence: Sentence }
+  /** What does this ASL idiom mean? */
+  | { kind: 'idiom'; id: string; options: string[] }
+  /** Put an English idiom into ASL. */
+  | { kind: 'english'; id: string; options: string[] }
+  | { kind: 'story'; story: Story; seed: number }
   | { kind: 'face'; en: string; want: 'up' | 'down'; signs: string[] }
 
 export type Rng = () => number
@@ -34,6 +41,10 @@ export const shuffle = <T,>(list: T[], r: Rng): T[] => {
   return a
 }
 
+/** Signs written out by convention; spelled words get hyphens. */
+export const glossOf = (signs: string[]) =>
+  signs.map((s, i) => (/^letter_/.test(s) && /^letter_/.test(signs[i - 1] ?? '') ? '-' : i ? ' ' : '') + SIGNS[s].gloss).join('')
+
 /** Wrong answers worth thinking about: same topic first, and never a synonym. */
 export function distractors(id: string, n: number, r: Rng, prefer: string[] = []): string[] {
   const s = SIGNS[id]
@@ -43,11 +54,11 @@ export function distractors(id: string, n: number, r: Rng, prefer: string[] = []
   const pool = [...near, ...shuffle(prefer, r).filter((x) => SIGNS[x].topic === s.topic), ...shuffle(same, r), ...shuffle(SIGN_LIST.filter((x) => !['letters', 'numbers'].includes(x.topic)).map((x) => x.id), r)]
   return [...new Set(pool.filter(ok))].slice(0, n)
 }
-export const meaning = (id: string, r: Rng, prefer?: string[]): Exercise => ({
-  kind: 'meaning', sign: id, options: shuffle([id, ...distractors(id, 3, r, prefer)], r),
+export const meaning = (id: string, r: Rng, prefer?: string[], wrong = 3): Exercise => ({
+  kind: 'meaning', sign: id, options: shuffle([id, ...distractors(id, wrong, r, prefer)], r),
 })
-export const pick = (id: string, r: Rng, prefer?: string[]): Exercise => ({
-  kind: 'pick', sign: id, options: shuffle([id, ...distractors(id, 2, r, prefer)], r),
+export const pick = (id: string, r: Rng, prefer?: string[], wrong = 2): Exercise => ({
+  kind: 'pick', sign: id, options: shuffle([id, ...distractors(id, wrong, r, prefer)], r),
 })
 export function order(s: Sentence, r: Rng): Exercise {
   const extra = distractors(s.signs[s.signs.length - 1], 1, r)
@@ -63,8 +74,18 @@ const FACES: Extract<Exercise, { kind: 'face' }>[] = [
   { kind: 'face', en: 'Who is that?', want: 'down', signs: ['there', 'who'] },
 ]
 
+/** Three signs, one thing at a time, nothing to read but the word itself. */
+function buildYoung(l: Lesson, r: Rng): Exercise[] {
+  const out: Exercise[] = l.signs.flatMap((sign): Exercise[] => [{ kind: 'watch', sign }, { kind: 'sign', sign, recall: false }])
+  shuffle(l.signs, r).forEach((id, i) => out.push(i % 2 ? pick(id, r, l.signs, 1) : meaning(id, r, l.signs, 2)))
+  l.sentences?.forEach((id) => out.push({ kind: 'perform', sentence: SENTENCES[id] }))
+  out.push({ kind: 'sign', sign: shuffle(l.signs, r)[0], recall: true })
+  return out
+}
+
 export function buildLesson(l: Lesson, seed: number): Exercise[] {
   const r = rng(seed)
+  if (l.young) return buildYoung(l, r)
   const out: Exercise[] = []
   if (l.note) out.push({ kind: 'note', note: l.note })
 
@@ -91,12 +112,21 @@ export function buildLesson(l: Lesson, seed: number): Exercise[] {
   // One sentence a lesson is signed from start to finish.
   const whole = l.sentences?.map((id) => SENTENCES[id]).filter((s) => s.signs.length > 1 && s.signs.length < 6)
   if (whole?.length) out.push({ kind: 'perform', sentence: whole[Math.floor(r() * whole.length)] })
+  l.idioms?.forEach((id) => out.push({ kind: 'idiom', id, options: shuffle([IDIOM[id].en, ...IDIOM[id].not], r) }))
+  l.english?.forEach((id) => {
+    const e = ENGLISH_IDIOM[id]
+    out.push({ kind: 'english', id, options: shuffle([glossOf(e.signs), ...e.not], r) })
+  })
+  // An idiom without new signs still ends with your own hands.
+  const say = shuffle([...(l.idioms ?? []).map((id) => IDIOM[id]), ...(l.english ?? []).map((id) => ENGLISH_IDIOM[id])], r).slice(0, 2)
+  if (!l.signs.length) say.forEach((x) => out.push({ kind: 'perform', sentence: { id: x.id, signs: x.signs, en: x.en, not: x.not, faces: x.faces } }))
   // End from memory.
   shuffle(l.signs, r).slice(0, 2).forEach((id) => out.push({ kind: 'sign', sign: id, recall: true }))
   return out
 }
 
-export function buildReview(ids: string[], seed: number): Exercise[] {
+export function buildReview(ids: string[], seed: number, young = false): Exercise[] {
   const r = rng(seed)
+  if (young) return ids.flatMap((id, i): Exercise[] => (i % 3 === 0 ? [meaning(id, r, [], 2)] : i % 3 === 1 ? [{ kind: 'sign', sign: id, recall: false }] : [pick(id, r, [], 1)]))
   return ids.flatMap((id, i): Exercise[] => (i % 3 === 0 ? [meaning(id, r)] : i % 3 === 1 ? [{ kind: 'sign', sign: id, recall: true }] : [pick(id, r)]))
 }

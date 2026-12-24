@@ -60,6 +60,11 @@ export interface FaceBox {
 const SIGNER_CHIN_Y = 0.158
 const SIGNER_FACE = 0.205
 
+/** A typical webcam or phone, in image heights. */
+const FOCAL = 1.15
+/** How far the face is in front of the shoulders. */
+const FACE_Z = 0.1
+
 export function bodyScale(f: FaceBox, aspect: number) {
   const h = Math.hypot((f.chin.x - f.top.x) * aspect, f.chin.y - f.top.y)
   const w = Math.hypot((f.sideA.x - f.sideB.x) * aspect, f.sideA.y - f.sideB.y)
@@ -82,22 +87,27 @@ export function observeHand(image: Hand, world: Hand, isRight: boolean, aspect: 
     num += Math.hypot((image[a][0] - image[b][0]) * aspect, image[a][1] - image[b][1])
     den += Math.hypot(world[a][0] - world[b][0], world[a][1] - world[b][1])
   }
-  const FOCAL = 1.15 // typical webcam, in image heights
   const faceDistance = FOCAL * body.metres
   const handDistance = den > 0.02 ? (FOCAL * den) / Math.max(num, 1e-4) : faceDistance
   const z = Math.min(0.6, Math.max(-0.2, faceDistance - handDistance))
+  // A hand nearer the camera than the face looks further from the middle of the picture than it is.
+  const pull = (faceDistance - z) / faceDistance
+  const flat = (v: number, mid: number) => mid + (v - mid) * pull
   const points = image.map((p, i): V3 => [
-    (p[0] * aspect - body.x) * body.metres * m,
-    (body.y - p[1]) * body.metres + SIGNER_CHIN_Y,
+    (flat(p[0] * aspect, aspect / 2) - body.x) * body.metres * m,
+    (body.y - flat(p[1], 0.5)) * body.metres + SIGNER_CHIN_Y,
     z + canon[i][2],
   ])
   return { features: handFeatures(canon), frame: handFrame(canon), palm: partOf(points, 'palm'), points }
 }
 
 /** The way back: a point in a hand's own space to 0..1 of the unmirrored picture. */
-export const toImage = (p: V3, isRight: boolean, aspect: number, body: BodyScale) => ({
-  x: ((p[0] * (isRight ? 1 : -1)) / body.metres + body.x) / aspect,
-  y: body.y - (p[1] - SIGNER_CHIN_Y) / body.metres,
-})
+export const toImage = (p: V3, isRight: boolean, aspect: number, body: BodyScale) => {
+  const far = FOCAL * body.metres
+  const push = far / (far - Math.min(0.4 * far, Math.max(-0.2, p[2] - FACE_Z)))
+  const x = (p[0] * (isRight ? 1 : -1)) / body.metres + body.x
+  const y = body.y - (p[1] - SIGNER_CHIN_Y) / body.metres
+  return { x: (aspect / 2 + (x - aspect / 2) * push) / aspect, y: 0.5 + (y - 0.5) * push }
+}
 
 export const handSpan = (h: HandObs) => dist(h.points[0], h.points[9])

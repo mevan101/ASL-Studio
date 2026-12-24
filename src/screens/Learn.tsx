@@ -1,8 +1,10 @@
 import { ArrowsClockwise, Play } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { COURSE, LESSONS, LEVELS, type Lesson, SENTENCES, type Unit } from '../data/course'
+import { AGES } from '../data/ages'
+import { LEVELS, type Lesson, SENTENCES, type Unit } from '../data/course'
+import { byLevel, lessonsFor, pathFor } from '../data/paths'
 import { SIGNS, word } from '../data/signs'
-import { dueSigns, set, useProfile } from '../state/store'
+import { dueSigns, set, useMode, useProfile } from '../state/store'
 import { Button, Choice, Stars } from '../ui/bits'
 import { go } from '../ui/route'
 import { SignerView } from '../ui/SignerView'
@@ -11,23 +13,38 @@ const signsOf = (l: Lesson) => (l.signs.length ? l.signs : SENTENCES[l.sentences
 
 export function Learn() {
   const p = useProfile()
-  const next = LESSONS.find((l) => !p.lessons[l.id]) ?? LESSONS[LESSONS.length - 1]
+  const m = useMode()
+  const path = pathFor(p.age)
+  const all = lessonsFor(p.age)
+  const next = all.find((l) => !p.lessons[l.id]) ?? all[all.length - 1]
   const due = dueSigns(p)
   const shows = signsOf(next)
   const [i, setI] = useState(0)
   const [now, setNow] = useState(-1)
   const fresh = !Object.keys(p.lessons).length
-  const cast = COURSE.indexOf(next.unit)
+  const cast = path.indexOf(next.unit)
   return (
     <>
       <section className={`hero paper-${next.unit.paper}`}>
         <div className="hero-text">
-          <h1>{fresh ? 'Learn ASL by signing it' : next.title}</h1>
+          <h1>{fresh ? m.hello : next.title}</h1>
           <p className="lede">
             {fresh
-              ? 'Watch the signer, sign back to your camera, and get coached on every part of the sign. Free, no account.'
+              ? m.lede
               : `${next.unit.title}. ${next.unit.about}`}
           </p>
+          {fresh && (
+            <fieldset className="ages">
+              <legend>Who is learning?</legend>
+              {AGES.map((a) => (
+                <label key={a.id} className="age">
+                  <input type="radio" name="age" className="sr" checked={p.age === a.id} onChange={() => set({ age: a.id })} />
+                  <span className="age-face"><SignerView age={a.id} who={0} fixed framing="face" play="still" label="" /></span>
+                  <b>{a.name}</b><span>{a.span}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="row">
             <Button icon={Play} className="btn-big" onClick={() => go(`lesson/${next.id}`)}>{fresh ? 'Start with hello' : 'Start lesson'}</Button>
             {due.length > 0 && <Button kind="soft" className="btn-big" icon={ArrowsClockwise} onClick={() => go('play/review')}>Review {due.length} {due.length === 1 ? 'sign' : 'signs'}</Button>}
@@ -49,13 +66,15 @@ export function Learn() {
       </section>
 
       <div className="course">
-        {LEVELS.map((lv) => (
+        {!byLevel(p.age) && <h2 className="sr">Your lessons</h2>}
+        {!byLevel(p.age) && path.map((u) => <UnitRow key={u.id} u={u} next={next.id} />)}
+        {byLevel(p.age) && LEVELS.map((lv) => (
           <section key={lv.id} aria-labelledby={lv.id}>
             <header className="level">
               <h2 id={lv.id}>{lv.name}</h2>
               <p>{lv.blurb}</p>
             </header>
-            {COURSE.filter((u) => u.level === lv.id).map((u) => <UnitRow key={u.id} u={u} next={next.id} />)}
+            {path.filter((u) => u.level === lv.id).map((u) => <UnitRow key={u.id} u={u} next={next.id} />)}
           </section>
         ))}
         <p className="course-foot">
@@ -67,8 +86,8 @@ export function Learn() {
 }
 
 function UnitRow({ u, next }: { u: Unit; next: string }) {
-  const { lessons } = useProfile()
-  const cast = COURSE.indexOf(u)
+  const { lessons, age } = useProfile()
+  const cast = pathFor(age).indexOf(u)
   const done = u.lessons.filter((l) => lessons[l.id]).length
   return (
     <article className={`unit paper-${u.paper}`}>

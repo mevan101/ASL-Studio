@@ -267,8 +267,11 @@ export function timeline(signs: Sign[], opts: PlayOptions = {}): Timeline {
   const beats: (Beat & { sign: number })[] = []
   const marks: Timeline['marks'] = []
   let t = opts.bare ? 0 : 0.55
+  let slide = 0
   signs.forEach((s, i) => {
-    const b = beatsFor(s, t)
+    // A double letter slides outward, or nobody could see that there are two.
+    slide = s.topic === 'letters' && signs[i - 1]?.id === s.id ? slide + 1 : 0
+    const b = beatsFor(s, t).map((x) => (slide ? { ...x, main: { ...x.main, wrist: add(x.main.wrist, [-0.05 * slide, 0, 0]) } } : x))
     beats.push(...b.map((x) => ({ ...x, sign: i })))
     const end = b[b.length - 1]
     marks.push({ id: s.id, from: b[0].t, to: end.t + end.dwell })

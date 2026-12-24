@@ -1,10 +1,12 @@
 import { Check, DownloadSimple, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { type Param, PARAM_NAME } from '../core/grade'
-import { LESSONS } from '../data/course'
-import { CAST, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
+import { AGES, MODES } from '../data/ages'
+import { lessonsFor } from '../data/paths'
+import { castOf, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
 import { Button, Choice, PART_ICON } from '../ui/bits'
 import { SignerView } from '../ui/SignerView'
+import { canSpeak, sayNow, setSound, useVoices } from '../ui/sound'
 
 const TIP: Record<Param, string> = {
   shape: 'Check your handshape against the signer from the side before you start moving.',
@@ -16,11 +18,13 @@ const TIP: Record<Param, string> = {
 
 export function You() {
   const p = useProfile()
+  useVoices()
   const [said, setSaid] = useState('')
   const [sure, setSure] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const run = streak(p.days)
-  const done = Object.keys(p.lessons).length
+  const mine = lessonsFor(p.age)
+  const done = mine.filter((l) => p.lessons[l.id]).length
   const signs = Object.values(p.memory).filter((m) => m.gap >= 1).length
   const strong = Object.values(p.memory).filter((m) => m.gap >= 14).length
   const today = p.days[dayKey()] ?? 0
@@ -46,7 +50,7 @@ export function You() {
         <h1>{done ? (signs ? `You know ${signs} ${signs === 1 ? 'sign' : 'signs'}` : 'You have started') : 'Your progress shows up here'}</h1>
         <p className="lede">
           {done
-            ? `${done} of ${LESSONS.length} lessons done, ${p.xp} XP${strong ? `, and ${strong} signs in long-term memory` : ''}. ${run > 1 ? `You have practised ${run} days in a row.` : ''}`
+            ? `${done} of ${mine.length} lessons done, ${p.xp} XP${strong ? `, and ${strong} signs in long-term memory` : ''}. ${run > 1 ? `You have practised ${run} days in a row.` : ''}`
             : 'Finish your first lesson and come back.'}
         </p>
       </section>
@@ -85,8 +89,18 @@ export function You() {
       <section aria-labelledby="set" className="settings">
         <h2 id="set">Settings</h2>
         <div className="set">
+          <h3>Who is learning</h3>
+          <Choice label="Who is learning" value={p.age} onChange={(age) => set({ age })} options={AGES.map((a) => ({ value: a.id, label: `${a.name}, ${a.span}` }))} />
+          <p>{MODES[p.age].gives} Your progress stays when you switch.</p>
+        </div>
+        <div className="set">
           <h3>I sign with my</h3>
           <Choice label="I sign with my" value={p.leftHanded ? 'left' : 'right'} onChange={(v) => set({ leftHanded: v === 'left' })} options={[{ value: 'left', label: 'Left hand' }, { value: 'right', label: 'Right hand' }]} />
+        </div>
+        <div className="set">
+          <h3>Hands I have free</h3>
+          <Choice label="Hands I have free" value={p.oneHand ? 'one' : 'both'} onChange={(v) => set({ oneHand: v === 'one' })} options={[{ value: 'both', label: 'Both hands' }, { value: 'one', label: 'One hand' }]} />
+          <p>Pick one hand if you hold your phone or only use one. Signers do this every day, and the coach then checks only that hand.</p>
         </div>
         <div className="set">
           <h3>Camera coach</h3>
@@ -94,13 +108,33 @@ export function You() {
           <p>The video is read on this device and never recorded or sent.</p>
         </div>
         <div className="set">
+          <h3>Your own picture</h3>
+          <Choice label="Your own picture" value={p.mirror} onChange={(mirror) => set({ mirror })} options={[{ value: 'small', label: 'Small' }, { value: 'big', label: 'Big' }, { value: 'hidden', label: 'Hidden' }]} />
+          <p>Shows you beside the signer in every exercise while the camera is on.</p>
+        </div>
+        <div className="set">
           <h3>Signing speed</h3>
           <Choice label="Signing speed" value={p.speed} onChange={(speed) => set({ speed })} options={[{ value: 0.7, label: 'Relaxed' }, { value: 1, label: 'Normal' }, { value: 1.3, label: 'Fast' }]} />
         </div>
         <div className="set">
+          <h3>Sound</h3>
+          <Choice label="Sound" value={p.sound} onChange={setSound} options={[{ value: 'off', label: 'Off' }, { value: 'words', label: 'Spoken words' }, { value: 'all', label: 'Words and tones' }]} />
+          <p>
+            ASL is a silent language and many Deaf teachers keep voices off in class, so the studio starts silent and works fully that way.
+            Switch sound on to hear the English word while you watch a sign.{' '}
+            {!canSpeak() && 'This device has no English voice of its own right now, so you will only hear tones.'}
+          </p>
+          {p.sound !== 'off' && canSpeak() && (
+            <div className="row">
+              <Choice label="Coach's hints" value={p.hints ? 'say' : 'show'} onChange={(v) => set({ hints: v === 'say' })} options={[{ value: 'show', label: 'Show hints' }, { value: 'say', label: 'Say hints too' }]} />
+              <Button kind="soft" onClick={() => sayNow('Move your hand up to your chin')}>Hear an example</Button>
+            </div>
+          )}
+        </div>
+        <div className="set">
           <h3>Your signer</h3>
           <div className="cast" role="group" aria-label="Your signer">
-            {CAST.map((c, i) => (
+            {castOf(p.age).map((c, i) => (
               <button type="button" key={c.name} aria-pressed={p.signer === i} aria-label={c.name} onClick={() => set({ signer: i })}>
                 <Portrait who={i} />
               </button>
