@@ -45,7 +45,7 @@ export const camera = {
 }
 
 export function useCamera(on: boolean, onFrame: (f: Frame) => void): TrackerState {
-  const s = useSyncExternalStore(useCallback((f) => (watchers.add(f), () => watchers.delete(f)), []), () => state)
+  const s = useSyncExternalStore(useCallback((f) => (watchers.add(f), () => watchers.delete(f)), []), () => state, () => state)
   const cb = useRef(onFrame)
   useEffect(() => {
     cb.current = onFrame

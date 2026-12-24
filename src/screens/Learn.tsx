@@ -1,15 +1,14 @@
 import { ArrowsClockwise, Play } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { AGES } from '../data/ages'
-import { LEVELS, type Lesson, SENTENCES, type Unit } from '../data/course'
-import { byLevel, lessonsFor, pathFor } from '../data/paths'
+import { LEVELS, type Unit } from '../data/course'
+import { byLevel, kindOf, lessonsFor, pathFor, signsOf } from '../data/paths'
 import { SIGNS, word } from '../data/signs'
 import { dueSigns, set, useMode, useProfile } from '../state/store'
 import { Button, Choice, Stars } from '../ui/bits'
 import { go } from '../ui/route'
 import { SignerView } from '../ui/SignerView'
 
-const signsOf = (l: Lesson) => (l.signs.length ? l.signs : SENTENCES[l.sentences![0]].signs)
 
 export function Learn() {
   const p = useProfile()
@@ -107,7 +106,7 @@ function UnitRow({ u, next }: { u: Unit; next: string }) {
                   <SignerView signs={[signs[0]]} who={cast} play="still" label="" />
                 </span>
                 <span className="print-title">{l.title}</span>
-                {s ? <Stars n={s.stars} /> : <span className="print-sub">{l.id === next ? 'Up next' : l.signs.length ? `${l.signs.length} signs` : 'Sentences'}</span>}
+                {s ? <Stars n={s.stars} /> : <span className="print-sub">{l.id === next ? 'Up next' : l.signs.length ? `${l.signs.length} signs` : kindOf(l)}</span>}
               </a>
             </li>
           )

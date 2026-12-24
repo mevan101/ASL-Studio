@@ -82,7 +82,7 @@ if (typeof window !== 'undefined')
     state = read()
     subs.forEach((f) => f())
   })
-export const useProfile = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), get)
+export const useProfile = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), get, get)
 
 // ---- days ----
 const DAY = 86_400_000

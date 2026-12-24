@@ -19,7 +19,7 @@ function load() {
 }
 load()
 synth?.addEventListener?.('voiceschanged', load)
-export const useVoices = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => voices)
+export const useVoices = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => voices, () => voices)
 
 /** Voices that work offline first: they also keep the text on this device. */
 const best = () =>
