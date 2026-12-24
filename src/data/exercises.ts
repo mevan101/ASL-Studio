@@ -43,11 +43,11 @@ export function distractors(id: string, n: number, r: Rng, prefer: string[] = []
   const pool = [...near, ...shuffle(prefer, r).filter((x) => SIGNS[x].topic === s.topic), ...shuffle(same, r), ...shuffle(SIGN_LIST.filter((x) => !['letters', 'numbers'].includes(x.topic)).map((x) => x.id), r)]
   return [...new Set(pool.filter(ok))].slice(0, n)
 }
-export const meaning = (id: string, r: Rng, prefer?: string[]): Exercise => ({
-  kind: 'meaning', sign: id, options: shuffle([id, ...distractors(id, 3, r, prefer)], r),
+export const meaning = (id: string, r: Rng, prefer?: string[], wrong = 3): Exercise => ({
+  kind: 'meaning', sign: id, options: shuffle([id, ...distractors(id, wrong, r, prefer)], r),
 })
-export const pick = (id: string, r: Rng, prefer?: string[]): Exercise => ({
-  kind: 'pick', sign: id, options: shuffle([id, ...distractors(id, 2, r, prefer)], r),
+export const pick = (id: string, r: Rng, prefer?: string[], wrong = 2): Exercise => ({
+  kind: 'pick', sign: id, options: shuffle([id, ...distractors(id, wrong, r, prefer)], r),
 })
 export function order(s: Sentence, r: Rng): Exercise {
   const extra = distractors(s.signs[s.signs.length - 1], 1, r)
@@ -63,8 +63,18 @@ const FACES: Extract<Exercise, { kind: 'face' }>[] = [
   { kind: 'face', en: 'Who is that?', want: 'down', signs: ['there', 'who'] },
 ]
 
+/** Three signs, one thing at a time, nothing to read but the word itself. */
+function buildYoung(l: Lesson, r: Rng): Exercise[] {
+  const out: Exercise[] = l.signs.flatMap((sign): Exercise[] => [{ kind: 'watch', sign }, { kind: 'sign', sign, recall: false }])
+  shuffle(l.signs, r).forEach((id, i) => out.push(i % 2 ? pick(id, r, l.signs, 1) : meaning(id, r, l.signs, 2)))
+  l.sentences?.forEach((id) => out.push({ kind: 'perform', sentence: SENTENCES[id] }))
+  out.push({ kind: 'sign', sign: shuffle(l.signs, r)[0], recall: true })
+  return out
+}
+
 export function buildLesson(l: Lesson, seed: number): Exercise[] {
   const r = rng(seed)
+  if (l.young) return buildYoung(l, r)
   const out: Exercise[] = []
   if (l.note) out.push({ kind: 'note', note: l.note })
 
@@ -96,7 +106,8 @@ export function buildLesson(l: Lesson, seed: number): Exercise[] {
   return out
 }
 
-export function buildReview(ids: string[], seed: number): Exercise[] {
+export function buildReview(ids: string[], seed: number, young = false): Exercise[] {
   const r = rng(seed)
+  if (young) return ids.flatMap((id, i): Exercise[] => (i % 3 === 0 ? [meaning(id, r, [], 2)] : i % 3 === 1 ? [{ kind: 'sign', sign: id, recall: false }] : [pick(id, r, [], 1)]))
   return ids.flatMap((id, i): Exercise[] => (i % 3 === 0 ? [meaning(id, r)] : i % 3 === 1 ? [{ kind: 'sign', sign: id, recall: true }] : [pick(id, r)]))
 }

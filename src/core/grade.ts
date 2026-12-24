@@ -152,7 +152,7 @@ interface Cell {
   place: number
 }
 
-function look(step: Step, main?: HandObs, other?: HandObs): Cell {
+function look(step: Step, main?: HandObs, other?: HandObs, k = 1): Cell {
   if (!main) return { q: 0, shape: 0, palm: 0, place: 0 }
   let shape = scoreShape(main.features, SHAPES[step.main.key.shape]).score
   let palm = poseScore(main, step.main)
@@ -165,6 +165,11 @@ function look(step: Step, main?: HandObs, other?: HandObs): Cell {
     palm *= kind(poseScore(other, step.other))
     if (!step.main.key.loc.startsWith('other:')) place *= kind(placeScore(other, step.other).score)
   }
+  // The scores are bell curves, so a power widens them: k = 1 / ease².
+  // Handshape loosens least: it is what tells most signs apart.
+  shape **= Math.sqrt(k)
+  palm **= k
+  place **= k
   return { q: Math.cbrt(shape * palm * place), shape, palm, place }
 }
 
@@ -203,7 +208,11 @@ export class Coach {
   private calm?: HandFeatures
   private best: Verdict | undefined
 
-  constructor(sign: Sign, private leftHanded = false) {
+  private readonly k: number
+
+  /** `ease` is how much further off still counts: 1 is standard, 1.35 suits small or stiff hands. */
+  constructor(sign: Sign, private leftHanded = false, ease = 1) {
+    this.k = 1 / (ease * ease)
     this.goal = goalFor(sign)
   }
 
@@ -221,13 +230,13 @@ export class Coach {
   push(o: Obs): Verdict {
     const { steps, twoHanded } = this.goal
     const [main, other] = handsOf(o, this.leftHanded, twoHanded)
-    const cells = steps.map((s) => look(s, main, other))
+    const cells = steps.map((s) => look(s, main, other, this.k))
     if (main && this.isStill) {
       this.calm = this.calm ? blendFeatures(this.calm, main.features, 0.3) : main.features
       const id = steps[0].main.key.shape
       const mine = scoreShape(this.calm, SHAPES[id]).score
       const rival = Math.max(0, ...rivals(id).map((x) => scoreShape(this.calm!, SHAPES[x]).score))
-      cells[0].shape = mine * clamp(1 - Math.max(0, rival - mine - 0.03) * 2.2)
+      cells[0].shape = mine ** Math.sqrt(this.k) * clamp(1 - Math.max(0, rival - mine - 0.03) * 2.2)
       cells[0].q = Math.cbrt(cells[0].shape * cells[0].palm * cells[0].place)
     } else if (main) {
       // Key poses are where a sign pauses or turns. A hand rushing past does not count.
@@ -328,7 +337,7 @@ export class Coach {
     const F = this.frames
     if (this.goal.circle) {
       const now = F[F.length - 1].o.t
-      const pts = F.filter((f) => f.main && now - f.o.t < 1.8).map((f) => f.main!.palm)
+      const pts = F.filter((f) => f.main && now - f.o.t < 2.2).map((f) => f.main!.palm)
       if (pts.length < 6) return 0
       const span = (i: 0 | 1) => Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i]))
       let path = 0
@@ -337,7 +346,9 @@ export class Coach {
       // Going round means covering ground without drifting away.
       const travel = clamp(path / (r * 4.5))
       const extent = this.goal.circle === 'front' ? Math.min(span(0), span(1)) : Math.max(span(0), span(1))
-      return Math.min(travel, clamp(extent / (r * 0.9)))
+      // Seen from the front, a circle has to go round. Passing by and coming back does not.
+      const round = this.goal.circle === 'front' ? clamp((2.4 * swept(pts)) / (Math.PI * Math.max(r * r * 1.6, (Math.max(span(0), span(1)) / 2) ** 2))) : 1
+      return Math.min(round, Math.min(travel, clamp(extent / (r * 0.9))) ** this.k)
     }
     const parts: number[] = []
     this.goal.moves.forEach(({ by: want, from, to }) => {
@@ -356,7 +367,7 @@ export class Coach {
       const turn = angle(h, w)
       parts.push(clamp(along / (flat > 0.55 ? 0.55 : 0.45)) * soft(Math.max(0, turn - 25) / 45))
     })
-    return parts.length ? Math.min(...parts) : undefined
+    return parts.length ? Math.min(...parts) ** this.k : undefined
   }
 
   private faceScore(): number | undefined {
@@ -399,6 +410,14 @@ export class Coach {
       ? `Now move your hand ${big[2] > 0 ? 'forward' : 'back towards you'}`
       : `Now move your hand ${say(big, this.leftHanded).replace('higher', 'up').replace('lower', 'down')}`
   }
+}
+
+/** Area swept around the middle of a path. Large for a circle, next to nothing for back-and-forth. */
+export function swept(pts: V3[]): number {
+  const [x, y] = [0, 1].map((i) => pts.reduce((s, p) => s + p[i], 0) / pts.length)
+  let area = 0
+  for (let i = 1; i < pts.length; i++) area += ((pts[i - 1][0] - x) * (pts[i][1] - y) - (pts[i][0] - x) * (pts[i - 1][1] - y)) / 2
+  return Math.abs(area)
 }
 
 /** Side-to-side head movement: how far and how often the head changed direction. */

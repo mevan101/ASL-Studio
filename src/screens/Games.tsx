@@ -3,15 +3,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Coach } from '../core/grade'
 import type { Exercise } from '../data/exercises'
 import { buildReview, distractors, rng, shuffle } from '../data/exercises'
+import { scoreShape, SHAPES } from '../core/shapes'
+import { K, timeline, type Sign } from '../core/sign'
+import { KIDS } from '../data/paths'
 import { SIGN_LIST, SIGNS, said, word } from '../data/signs'
-import { addXp, dueSigns, get, set, useProfile } from '../state/store'
+import { addXp, dayKey, dueSigns, get, mode as ageMode, set, useProfile } from '../state/store'
 import { buzz, Button } from '../ui/bits'
 import { CameraPane, type Ghost } from '../ui/CameraPane'
 import { go } from '../ui/route'
+import { Me } from '../ui/Me'
+import { Picture } from '../ui/Picture'
 import { SignerView } from '../ui/SignerView'
 import type { Frame } from '../vision/tracker'
 import { Player } from './Lesson'
-import { GAMES } from './Practice'
+import { CALM, GAMES } from './Practice'
 
 export function Game({ id }: { id: string }) {
   const [round, setRound] = useState(0)
@@ -22,14 +27,17 @@ export function Game({ id }: { id: string }) {
     case 'copycat': return <Copycat key={round} again={again} />
     case 'reader': return <Reader key={round} again={again} />
     case 'brows': return <Brows key={round} />
+    case 'parade': return <Parade key={round} again={again} />
+    case 'daily': return <Daily />
+    case 'warmup': return <Warmup key={round} />
     case 'review': return <Review />
-    default: return SIGNS[id] ? <Single id={id} /> : <p className="loading">That game does not exist. <a href="#/practice">See all games</a></p>
+    default: return SIGNS[id] ? <Single id={id} /> : <main><h1 className="loading">That game does not exist. <a href="#/practice">See all games</a></h1></main>
   }
 }
 
 // ---- lessons made on the spot ----
 function Review() {
-  const [ex] = useState(() => buildReview(dueSigns(get()).slice(0, 12), Date.now() % 1e9))
+  const [ex] = useState(() => buildReview(dueSigns(get()).slice(0, 12), Date.now() % 1e9, get().age === 'kids'))
   if (!ex.length) return <p className="loading">Nothing to review right now. <a href="#/practice">Play a game instead</a></p>
   return <Player exercises={ex} title="Review" paper="marigold" cast={2} home="practice" />
 }
@@ -72,7 +80,16 @@ function useClock(seconds: number, running: boolean, onEnd: () => void) {
   }, [running])
   return left
 }
-function Frame({ id, score, left, total = 60, over, again, children }: {
+/** Against the clock, or ten goes at your own pace, depending on the age mode. */
+function useRound(seconds: number, running: boolean, goes: number) {
+  const { clock } = ageMode()
+  const [out, setOut] = useState(false)
+  const left = useClock(seconds, clock && running && !out, () => setOut(true))
+  return clock ? { left, total: seconds, over: out, calm: false } : { left: 10 - goes, total: 10, over: goes >= 10, calm: true }
+}
+function Frame({ id, score, left, total = 60, calm, over, again, children }: {
+  /** Counting goes, not seconds. */
+  calm?: boolean
   id: string
   score: number
   left?: number
@@ -95,7 +112,8 @@ function Frame({ id, score, left, total = 60, over, again, children }: {
     <div className={`player paper-${g.paper}`}>
       <header className="player-top">
         <a className="icon-btn" href="#/practice" aria-label="Leave this game"><X size={24} weight="bold" /></a>
-        {left !== undefined && <div className="progress" role="timer" aria-label={`${Math.ceil(left)} seconds left`}><span style={{ transform: `scaleX(${left / total})` }} /></div>}
+        {left !== undefined && calm && <div className="progress" role="progressbar" aria-label="Goes" aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - left}><span style={{ transform: `scaleX(${1 - left / total})` }} /></div>}
+        {left !== undefined && !calm && <div className="progress" role="timer" aria-label={`${Math.ceil(left)} seconds left`}><span style={{ transform: `scaleX(${left / total})` }} /></div>}
         {left === undefined && <div className="progress-gap" />}
         <p className="score"><b>{score}</b> {unit}</p>
       </header>
@@ -118,7 +136,7 @@ function Ready({ id, onStart, children }: { id: string; onStart: () => void; chi
     <div className="over">
       <SignerView signs={g.signs} who={g.who} label="The signer, waiting for you" />
       <h1>{g.name}</h1>
-      <p className="lede">{g.how}</p>
+      <p className="lede">{ageMode().clock ? g.how : (CALM[id] ?? g.how)}</p>
       <div className="row">{children ?? <Button className="btn-big" onClick={onStart}>Start game</Button>}</div>
     </div>
   )
@@ -130,16 +148,15 @@ function Rush({ again }: { again: () => void }) {
   const { camera: cam, leftHanded } = useProfile()
   const [on, setOn] = useState(false)
   const [live, setLive] = useState(false)
-  const [over, setOver] = useState(false)
   const [score, setScore] = useState(0)
   const [words] = useState(() => shuffle(WORDS, rng(Date.now() % 1e9)))
   const [w, setW] = useState(0)
   const [l, setL] = useState(0)
   const coach = useRef<Coach>(null)
   const target = words[w % words.length]
-  const left = useClock(60, on && live && !over, () => setOver(true))
+  const { over, ...clock } = useRound(60, on && live, w)
   useEffect(() => {
-    coach.current = new Coach(SIGNS[`letter_${target[l]}`], leftHanded)
+    coach.current = new Coach(SIGNS[`letter_${target[l]}`], leftHanded, ageMode().ease)
   }, [target, l, leftHanded])
   const step = () => {
     if (l + 1 < target.length) return setL(l + 1)
@@ -160,7 +177,7 @@ function Rush({ again }: { again: () => void }) {
   }
   const ghost = (): Ghost | undefined => coach.current ? { main: coach.current.goal.steps[0].main.points } : undefined
   return (
-    <Frame id="rush" score={score} left={left} over={over} again={again}>
+    <Frame id="rush" score={score} {...clock} over={over} again={again}>
       {!on ? (
         <Ready id="rush" onStart={() => setOn(true)}>
           <Button className="btn-big" onClick={() => (set({ camera: 'on' }), setOn(true))}>{cam === 'on' ? 'Start game' : 'Turn on camera'}</Button>
@@ -186,7 +203,6 @@ function Rush({ again }: { again: () => void }) {
 const NAMES = ['sam', 'mia', 'leo', 'zoe', 'max', 'ivy', 'ben', 'ana', 'kai', 'amy', 'jack', 'lily', 'omar', 'ruby', 'noah', 'emma', 'luis', 'nina', 'alex', 'priya', 'jonah', 'chloe', 'diego', 'fatima']
 function Reader({ again }: { again: () => void }) {
   const [on, setOn] = useState(false)
-  const [over, setOver] = useState(false)
   const [score, setScore] = useState(0)
   const [n, setN] = useState(0)
   const [take, setTake] = useState(0)
@@ -197,7 +213,7 @@ function Reader({ again }: { again: () => void }) {
     return [...shuffle(NAMES.filter((x) => x.length < 4), r), ...shuffle(NAMES.filter((x) => x.length > 3), r)]
   })
   const name = names[n % names.length]
-  const left = useClock(75, on && !over, () => setOver(true))
+  const { over, ...clock } = useRound(75, on, n)
   const answer = () => {
     const right = text.trim().toLowerCase() === name
     setSay({ right, word: name.toUpperCase() })
@@ -208,10 +224,10 @@ function Reader({ again }: { again: () => void }) {
   }
   const signs = useMemo(() => [...name].map((c) => `letter_${c}`), [name])
   return (
-    <Frame id="reader" score={score} left={left} total={75} over={over} again={again}>
+    <Frame id="reader" score={score} {...clock} over={over} again={again}>
       {!on ? <Ready id="reader" onStart={() => setOn(true)} /> : (
         <div className="split split-quiz">
-          <div className="viewer"><SignerView signs={signs} play="once" take={take} speed={0.8 + score * 0.1} who={4} label="The signer, spelling a name" /></div>
+          <div className="viewer" data-me><Me /><SignerView signs={signs} play="once" take={take} speed={0.8 + (clock.calm ? 0 : score * 0.1)} who={4} label="The signer, spelling a name" /></div>
           <form className="split-text" onSubmit={(e) => (e.preventDefault(), text.trim() && answer())}>
             <h1>Who is it?</h1>
             <label className="field">
@@ -240,7 +256,6 @@ const Said = ({ say }: { say?: { right: boolean; text: string } }) => (
 // ---- Catch the Sign ----
 function Catch({ again }: { again: () => void }) {
   const [on, setOn] = useState(false)
-  const [over, setOver] = useState(false)
   const [score, setScore] = useState(0)
   const [n, setN] = useState(0)
   const [say, setSay] = useState<{ right: boolean; text: string }>()
@@ -248,12 +263,13 @@ function Catch({ again }: { again: () => void }) {
     const r = rng(Date.now() % 1e9)
     // Signs you have met first, then everything else.
     const known = Object.keys(get().memory).filter((s) => SIGNS[s] && !['letters', 'numbers'].includes(SIGNS[s].topic))
-    const rest = SIGN_LIST.filter((s) => !known.includes(s.id) && !['letters', 'numbers'].includes(s.topic)).map((s) => s.id)
+    const all = get().age === 'kids' ? KIDS.flatMap((u) => u.lessons.flatMap((l) => l.signs)) : SIGN_LIST.map((s) => s.id)
+    const rest = all.filter((s) => !known.includes(s) && !['letters', 'numbers'].includes(SIGNS[s].topic))
     const start = known.length >= 8 ? shuffle(known, r) : shuffle([...known, ...rest.slice(0, 24)], r)
     return [...start, ...shuffle(rest.filter((x) => !start.includes(x)), r)].map((id) => ({ id, options: shuffle([id, ...distractors(id, 2, r)], r) }))
   })
   const { id, options } = deck[n % deck.length]
-  const left = useClock(60, on && !over, () => setOver(true))
+  const { over, ...clock } = useRound(60, on, n)
   const pick = useCallback((o: string) => {
     const right = o === id
     setSay({ right, text: right ? `Caught ${said(SIGNS[id])}` : `That was ${said(SIGNS[id])}` })
@@ -271,10 +287,10 @@ function Catch({ again }: { again: () => void }) {
     return () => removeEventListener('keydown', key)
   }, [on, over, options, pick])
   return (
-    <Frame id="catch" score={score} left={left} over={over} again={again}>
+    <Frame id="catch" score={score} {...clock} over={over} again={again}>
       {!on ? <Ready id="catch" onStart={() => setOn(true)} /> : (
         <div className="split split-quiz">
-          <div className="viewer"><SignerView signs={[id]} who={n} speed={1 + score * 0.07} /></div>
+          <div className="viewer" data-me><Me /><SignerView signs={[id]} who={n} speed={1 + (clock.calm ? 0 : score * 0.07)} /></div>
           <div className="split-text">
             <h1>Which sign is it?</h1>
             <div className="options" role="group" aria-label="Meanings">
@@ -312,7 +328,7 @@ function Copycat({ again }: { again: () => void }) {
     grow([])
   }
   useEffect(() => {
-    if (phase === 'repeat' && mode === 'camera') coach.current = new Coach(SIGNS[line[at]], leftHanded)
+    if (phase === 'repeat' && mode === 'camera') coach.current = new Coach(SIGNS[line[at]], leftHanded, ageMode().ease)
   }, [phase, mode, line, at, leftHanded])
   const hit = () => {
     buzz(20)
@@ -367,5 +383,153 @@ function Copycat({ again }: { again: () => void }) {
         </div>
       )}
     </Frame>
+  )
+}
+
+// ---- Animal Parade ----
+const ZOO = ['cat', 'dog', 'fish', 'cow', 'horse', 'duck', 'elephant', 'bear', 'monkey', 'mouse', 'rabbit', 'turtle', 'bird', 'butterfly', 'pig']
+/** Sign an animal and it joins the line. Nothing to lose and nothing to hurry for. */
+function Parade({ again }: { again: () => void }) {
+  const { camera: cam, leftHanded } = useProfile()
+  const [mode, setMode] = useState<'camera' | 'tap'>()
+  const [line, setLine] = useState<string[]>([])
+  const [r] = useState(() => rng(Date.now() % 1e9))
+  const [zoo] = useState(() => shuffle(ZOO, r).slice(0, 8))
+  const [pairs] = useState(() => zoo.map((z) => shuffle([z, shuffle(ZOO.filter((x) => x !== z), r)[0]], r)))
+  const [nope, setNope] = useState(false)
+  const coach = useRef<Coach>(null)
+  const id = zoo[Math.min(line.length, zoo.length - 1)]
+  const over = line.length >= zoo.length
+  useEffect(() => {
+    coach.current = new Coach(SIGNS[id], leftHanded, ageMode().ease)
+  }, [id, leftHanded])
+  const join = () => {
+    buzz([20, 40, 20])
+    setNope(false)
+    setLine((l) => [...l, zoo[l.length]])
+  }
+  return (
+    <Frame id="parade" score={line.length} over={over} again={again}>
+      {!mode ? (
+        <Ready id="parade" onStart={() => {}}>
+          <Button className="btn-big" onClick={() => (set({ camera: 'on' }), setMode('camera'))}>{cam === 'on' ? 'Sign the animals' : 'Turn on camera'}</Button>
+          <Button kind="soft" className="btn-big" onClick={() => setMode('tap')}>Tap the animals</Button>
+        </Ready>
+      ) : (
+        <div className="parade">
+          <h1>{mode === 'camera' ? `Can you sign ${said(SIGNS[id])}?` : 'Which animal is it?'}</h1>
+          <div className={mode === 'camera' ? 'check-stage' : 'copycat-tap'}>
+            <div className="check-signer"><SignerView signs={[id]} who={line.length} /></div>
+            {mode === 'camera' ? (
+              <CameraPane
+                onSkipCamera={() => setMode('tap')}
+                onFrame={(f) => {
+                  if (coach.current?.push(f.obs).pass) {
+                    coach.current = null
+                    join()
+                  }
+                }}
+              />
+            ) : (
+              <div className="zoo-pick" role="group" aria-label="Animals">
+                {pairs[line.length].map((a) => (
+                  <button type="button" key={a} onClick={() => (a === id ? join() : setNope(true))}><Picture sign={a} size={96} /><span>{word(SIGNS[a])}</span></button>
+                ))}
+                <p role="status">{nope && 'Not that one. Look again!'}</p>
+              </div>
+            )}
+          </div>
+          {mode === 'camera' && <Button kind="soft" onClick={join}>Let it join anyway</Button>}
+          <ol className="line" aria-label="The parade">{line.map((a) => <li key={a}><Picture sign={a} size={52} /><span className="sr">{said(SIGNS[a])}</span></li>)}</ol>
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ---- Daily Five ----
+/** The same five signs for everyone on the same date. */
+export function dailySigns(day: string): string[] {
+  const seed = [...day].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7)
+  return shuffle(SIGN_LIST.filter((s) => !['letters', 'numbers', 'space'].includes(s.topic)).map((s) => s.id), rng(seed)).slice(0, 5)
+}
+function Daily() {
+  const [day] = useState(() => dayKey())
+  const [ex] = useState((): Exercise[] => dailySigns(day).map((sign) => ({ kind: 'sign', sign, recall: true })))
+  return (
+    <Player
+      exercises={ex} title="Daily Five" paper="marigold" cast={1} home="practice"
+      onFinish={({ first }) => {
+        const n = first.filter(Boolean).length
+        set((p) => ({ best: { ...p.best, daily: Math.max(n, p.best.daily ?? 0) } }))
+        return { share: `ASL Studio Daily Five, ${day}\n${first.map((x) => (x ? '\u25cf' : '\u25cb')).join(' ')}  ${n} of 5 from memory\n${location.origin}${location.pathname}#/play/daily` }
+      }}
+    />
+  )
+}
+
+// ---- Hand warm-up ----
+const MOVES: [shape: string, say: string][] = [
+  ['5', 'Open your hand wide'], ['S', 'Close it into a soft fist'], ['flat', 'Straighten, fingers together'], ['F', 'Thumb meets index finger'],
+  ['8', 'Thumb meets middle finger'], ['7', 'Thumb meets ring finger'], ['W', 'Thumb meets pinky'], ['5', 'And open wide again'],
+]
+function Warmup() {
+  const [at, setAt] = useState(-1)
+  const held = useRef({ since: 0, done: false })
+  const move = MOVES[Math.min(Math.max(at, 0), MOVES.length - 1)]
+  const next = () => {
+    held.current = { since: 0, done: false }
+    setAt((i) => i + 1)
+  }
+  const tl = useMemo(() => timeline([{ id: 'w', gloss: '', en: [''], topic: '', how: '', keys: [K(move[0], 'front', 'palm', 'out', 'up')] } as Sign], { bare: true }), [move])
+  const over = at >= MOVES.length
+  useEffect(() => {
+    if (over) addXp(5)
+  }, [over])
+  return (
+    <div className="player paper-sky">
+      <header className="player-top">
+        <a className="icon-btn" href="#/practice" aria-label="Leave the warm-up"><X size={24} weight="bold" /></a>
+        <div className="progress" role="progressbar" aria-label="Warm-up" aria-valuemin={0} aria-valuemax={MOVES.length} aria-valuenow={Math.max(0, at)}><span style={{ transform: `scaleX(${Math.max(0, Math.min(at, MOVES.length)) / MOVES.length})` }} /></div>
+      </header>
+      <main className="player-main">
+        {at < 0 ? (
+          <Ready id="warmup" onStart={next} />
+        ) : over ? (
+          <div className="over">
+            <SignerView signs={['good']} who={2} label="The signer cheering you on" />
+            <h1>Hands are ready</h1>
+            <p className="lede">Do it again with your other hand if you like.</p>
+            <div className="row"><Button onClick={() => (held.current = { since: 0, done: false }, setAt(0))}>Other hand</Button><Button kind="soft" onClick={() => go('')}>Go to lessons</Button></div>
+          </div>
+        ) : (
+          <div className="check">
+            <h1>{move[1]}</h1>
+            <div className="check-stage">
+              <div className="check-signer"><SignerView timeline={tl} framing="near" who={2} label={SHAPES[move[0]].how} /></div>
+              <CameraPane
+                onSkipCamera={() => set({ camera: 'off' })}
+                onFrame={(f) => {
+                  const h = [f.obs.left, f.obs.right].filter((x) => !!x)
+                  const ok = h.some((x) => scoreShape(x.features, SHAPES[move[0]]).score > 0.4)
+                  const s = held.current
+                  if (!ok) s.since = 0
+                  else if (!s.since) s.since = f.obs.t
+                  else if (!s.done && f.obs.t - s.since > 1) {
+                    s.done = true
+                    buzz(20)
+                    next()
+                  }
+                }}
+              />
+            </div>
+            <div className="check-foot">
+              <p className="hint">Hold each shape for a second. Stop if anything hurts.</p>
+              <Button kind="soft" onClick={next}>Next shape</Button>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   )
 }

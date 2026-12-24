@@ -1,8 +1,9 @@
 import { Check, DownloadSimple, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { type Param, PARAM_NAME } from '../core/grade'
-import { LESSONS } from '../data/course'
-import { CAST, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
+import { AGES, MODES } from '../data/ages'
+import { lessonsFor } from '../data/paths'
+import { castOf, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
 import { Button, Choice, PART_ICON } from '../ui/bits'
 import { SignerView } from '../ui/SignerView'
 
@@ -20,7 +21,8 @@ export function You() {
   const [sure, setSure] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const run = streak(p.days)
-  const done = Object.keys(p.lessons).length
+  const mine = lessonsFor(p.age)
+  const done = mine.filter((l) => p.lessons[l.id]).length
   const signs = Object.values(p.memory).filter((m) => m.gap >= 1).length
   const strong = Object.values(p.memory).filter((m) => m.gap >= 14).length
   const today = p.days[dayKey()] ?? 0
@@ -46,7 +48,7 @@ export function You() {
         <h1>{done ? (signs ? `You know ${signs} ${signs === 1 ? 'sign' : 'signs'}` : 'You have started') : 'Your progress shows up here'}</h1>
         <p className="lede">
           {done
-            ? `${done} of ${LESSONS.length} lessons done, ${p.xp} XP${strong ? `, and ${strong} signs in long-term memory` : ''}. ${run > 1 ? `You have practised ${run} days in a row.` : ''}`
+            ? `${done} of ${mine.length} lessons done, ${p.xp} XP${strong ? `, and ${strong} signs in long-term memory` : ''}. ${run > 1 ? `You have practised ${run} days in a row.` : ''}`
             : 'Finish your first lesson and come back.'}
         </p>
       </section>
@@ -85,6 +87,11 @@ export function You() {
       <section aria-labelledby="set" className="settings">
         <h2 id="set">Settings</h2>
         <div className="set">
+          <h3>Who is learning</h3>
+          <Choice label="Who is learning" value={p.age} onChange={(age) => set({ age })} options={AGES.map((a) => ({ value: a.id, label: `${a.name}, ${a.span}` }))} />
+          <p>{MODES[p.age].gives} Your progress stays when you switch.</p>
+        </div>
+        <div className="set">
           <h3>I sign with my</h3>
           <Choice label="I sign with my" value={p.leftHanded ? 'left' : 'right'} onChange={(v) => set({ leftHanded: v === 'left' })} options={[{ value: 'left', label: 'Left hand' }, { value: 'right', label: 'Right hand' }]} />
         </div>
@@ -94,13 +101,18 @@ export function You() {
           <p>The video is read on this device and never recorded or sent.</p>
         </div>
         <div className="set">
+          <h3>Your own picture</h3>
+          <Choice label="Your own picture" value={p.mirror} onChange={(mirror) => set({ mirror })} options={[{ value: 'small', label: 'Small' }, { value: 'big', label: 'Big' }, { value: 'hidden', label: 'Hidden' }]} />
+          <p>Shows you beside the signer in every exercise while the camera is on.</p>
+        </div>
+        <div className="set">
           <h3>Signing speed</h3>
           <Choice label="Signing speed" value={p.speed} onChange={(speed) => set({ speed })} options={[{ value: 0.7, label: 'Relaxed' }, { value: 1, label: 'Normal' }, { value: 1.3, label: 'Fast' }]} />
         </div>
         <div className="set">
           <h3>Your signer</h3>
           <div className="cast" role="group" aria-label="Your signer">
-            {CAST.map((c, i) => (
+            {castOf(p.age).map((c, i) => (
               <button type="button" key={c.name} aria-pressed={p.signer === i} aria-label={c.name} onClick={() => set({ signer: i })}>
                 <Portrait who={i} />
               </button>

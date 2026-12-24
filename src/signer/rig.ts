@@ -10,8 +10,16 @@ export interface Look {
   hair: string
   shirt: string
   style: HairStyle
+  /** Narrower shoulders, thinner arms, bigger eyes. The face stays the same size, so every sign still lands. */
+  build?: 'child'
+  /** Frame colour. */
+  glasses?: string
+  beard?: boolean
+  /** Colour of a hearing aid. */
+  aid?: string
+  hood?: boolean
 }
-export type HairStyle = 'bob' | 'crop' | 'bun' | 'puffs' | 'scarf'
+export type HairStyle = 'bob' | 'crop' | 'bun' | 'puffs' | 'scarf' | 'pigtails' | 'curls' | 'mop' | 'quiff' | 'waves'
 
 const JOINT_BONES: [string, number][] = [
   ['thumb-metacarpal', 1], ['thumb-phalanx-proximal', 2], ['thumb-phalanx-distal', 3],
@@ -95,14 +103,16 @@ class Limb {
     parent.add(this.mesh)
   }
   private ends: THREE.Mesh[]
+  girth = 1
   set(a: THREE.Vector3, b: THREE.Vector3) {
     const d = b.clone().sub(a)
     const l = d.length()
     this.mesh.position.copy(a)
     this.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l || 1))
-    this.mesh.scale.set(1, l, 1)
+    this.mesh.scale.set(this.girth, l, this.girth)
     this.ends[0].position.copy(a)
     this.ends[1].position.copy(b)
+    this.ends.forEach((e) => e.scale.setScalar(this.girth))
   }
 }
 
@@ -166,6 +176,26 @@ function hairGeometry(style: HairStyle) {
         cap([0.108, 0.142, 0.122], [0, 0, -0.008], (q) => Math.max((q.y - 0.55) / 0.14, (Math.abs(q.x) - 0.74) / 0.1, (-q.z + 0.12) / 0.16, (-q.y - 0.86) / 0.1) + 0.5),
         ell(0, -0.15, -0.006, 0.086, 0.062, 0.08), ell(0, -0.19, 0.012, 0.115, 0.036, 0.085),
       ])
+    case 'pigtails':
+      return mergeGeometries([cap(shell, off, line(0.55, -0.28)), ell(-0.118, -0.02, -0.03, 0.03, 0.058, 0.032), ell(0.118, -0.02, -0.03, 0.03, 0.058, 0.032), ell(-0.106, 0.04, -0.03, 0.024, 0.024, 0.024), ell(0.106, 0.04, -0.03, 0.024, 0.024, 0.024)])
+    case 'curls': {
+      // Two rings of round curls over a close cap.
+      const curls = Array.from({ length: 34 }, (_, i) => {
+        const top = i > 21
+        const a = top ? (i - 22) * 0.55 : -2.62 + i * 0.25
+        const [r, y, size] = top ? [0.05, 0.128, 0.034] : [0.096, 0.052 + (i % 2) * 0.034, 0.031]
+        // Leave the face clear.
+        const z = -Math.cos(a) * r - 0.006
+        return ell(Math.sin(a) * r, z > 0.045 ? Math.max(y, 0.094) : y, z, size, size, size)
+      })
+      return mergeGeometries([cap(shell, off, line(0.62, -0.25)), ...curls])
+    }
+    case 'mop':
+      return mergeGeometries([cap([0.105, 0.136, 0.12], off, line(0.5, -0.12)), ell(-0.04, 0.088, 0.068, 0.05, 0.026, 0.034), ell(0.03, 0.092, 0.066, 0.052, 0.027, 0.036), ell(0, 0.112, -0.01, 0.082, 0.034, 0.08)])
+    case 'quiff':
+      return mergeGeometries([cap([0.098, 0.13, 0.11], off, line(0.66, -0.02)), ell(0.01, 0.12, 0.05, 0.064, 0.036, 0.042), ell(-0.012, 0.124, 0.0, 0.066, 0.03, 0.066)])
+    case 'waves':
+      return mergeGeometries([cap([0.107, 0.138, 0.118], off, line(0.6, -0.5)), ...[-1, 1].flatMap((s) => [ell(s * 0.092, 0.03, -0.012, 0.03, 0.044, 0.05), ell(s * 0.09, -0.035, -0.025, 0.03, 0.04, 0.046)]), ell(-0.03, 0.115, 0.034, 0.056, 0.028, 0.044), ell(0.036, 0.112, 0.02, 0.054, 0.03, 0.05), ell(0, -0.05, -0.062, 0.08, 0.06, 0.046)])
     default:
       return mergeGeometries([
         cap([0.11, 0.138, 0.12], [0, 0.004, -0.012], (q) => {
@@ -190,6 +220,8 @@ export class Signer {
   private hair: THREE.Mesh
   private mats: Record<'skin' | 'hair' | 'shirt' | 'lip' | 'brow', THREE.MeshStandardMaterial>
   private look?: string
+  private child = false
+  private extras: Record<'glasses' | 'beard' | 'aid' | 'hood', THREE.Mesh>
   private lastMouth = ''
 
   constructor(hand: THREE.Group, handCopy: THREE.Group) {
@@ -248,6 +280,18 @@ export class Signer {
     this.mouth = add(this.head, new THREE.BufferGeometry(), this.mats.lip)
     this.mouthOpen = add(this.head, ell(0, 0, 0, 1, 1, 0.004), std('#4a1f1c', 0.8))
     this.hair = add(this.head, hairGeometry('bob'), this.mats.hair)
+    const rim = (s: number) => new THREE.TorusGeometry(0.0235, 0.0024, 10, 36).rotateY(s * 0.24).translate(s * 0.0345, 0.006, 0.107)
+    const arm = (s: number) => new THREE.CylinderGeometry(0.0022, 0.0022, 0.1, 8).rotateX(Math.PI / 2).rotateY(s * 0.1).translate(s * 0.0885, 0.012, 0.05)
+    this.extras = {
+      glasses: add(this.head, mergeGeometries([rim(-1), rim(1), arm(-1), arm(1), new THREE.CylinderGeometry(0.0022, 0.0022, 0.024, 8).rotateZ(Math.PI / 2).translate(0, 0.01, 0.112)]), std('#0f2747', 0.35)),
+      beard: add(this.head, cap([0.096, 0.125, 0.109], [0, -0.004, 0], (q) => {
+        // Jaw and chin, with a gap for the mouth.
+        const mouth = Math.hypot(q.x / 0.42, (q.y + 0.45) / 0.2)
+        return Math.min((-0.22 - q.y - Math.max(0, 0.55 - Math.abs(q.x)) * 0.12) / 0.14, (q.z + 0.12) / 0.2, (mouth - 1) / 0.12) + 0.5
+      }), this.mats.hair),
+      aid: add(this.head, mergeGeometries([...[-1, 1].flatMap((s) => [ell(s * 0.1, 0.02, -0.016, 0.009, 0.021, 0.012), ell(s * 0.099, -0.004, 0.006, 0.007, 0.007, 0.007)])]), std('#35cdc2', 0.4)),
+      hood: add(this.torso, new THREE.TorusGeometry(0.07, 0.024, 16, 40).rotateX(Math.PI / 2 + 0.24).scale(1.08, 0.9, 0.92).translate(0, 0.05, -0.022), shirt),
+    }
     this.head.position.copy(HEAD)
     this.root.add(this.head)
 
@@ -267,6 +311,15 @@ export class Signer {
     this.mats.hair.roughness = l.style === 'scarf' ? 0.95 : 0.55
     this.hair.geometry.dispose()
     this.hair.geometry = hairGeometry(l.style)
+    this.child = l.build === 'child'
+    const { glasses, beard, aid, hood } = this.extras
+    glasses.visible = !!l.glasses
+    if (l.glasses) (glasses.material as THREE.MeshStandardMaterial).color.set(l.glasses)
+    beard.visible = !!l.beard
+    aid.visible = !!l.aid
+    if (l.aid) (aid.material as THREE.MeshStandardMaterial).color.set(l.aid)
+    hood.visible = !!l.hood
+    for (const x of this.limbs) for (const limb of [x.upper, x.cuff, x.fore]) limb.girth = this.child ? 0.86 : 1
   }
 
   /** Show just the dominant hand and its forearm. */
@@ -284,7 +337,7 @@ export class Signer {
       back.x *= -1
     }
     const end = wrist.clone().add(back)
-    const shoulder = new THREE.Vector3(side * 0.142, -0.016, -0.006)
+    const shoulder = new THREE.Vector3(side * (this.child ? 0.114 : 0.142), -0.016, -0.006)
     const up = 0.265
     const lo = 0.25
     const d = end.clone().sub(shoulder)
@@ -317,7 +370,8 @@ export class Signer {
       b.position.set(s * (0.036 + (brow < 0 ? brow * 0.006 : 0)), 0.041 + up, 0.0925 - Math.max(0, up) * 0.4)
       b.rotation.set(-0.25, s * 0.38, -s * (0.03 + (brow < 0 ? brow * 0.42 : brow * 0.08)))
     })
-    this.eyes.forEach((e) => (e.scale.y = (1 + Math.max(0, brow) * 0.14) * (1 - shut * 0.9)))
+    const big = this.child ? 1.26 : 1
+    this.eyes.forEach((e) => e.scale.set(big, big * (1 + Math.max(0, brow) * 0.14) * (1 - shut * 0.9), 1))
     const smile = f.mouth ?? 0.4
     const open = f.open ?? 0
     const key = `${smile.toFixed(2)}|${open.toFixed(2)}`
@@ -341,7 +395,7 @@ export class Signer {
   set(m: Moment, time: number) {
     const breathe = Math.sin(time * 1.7) * 0.0022
     this.torso.position.y = 0.022 + breathe
-    this.torso.scale.z = 1 + breathe * 2
+    this.torso.scale.set(this.child ? 0.8 : 1, 1, (this.child ? 0.88 : 1) + breathe * 2)
     const f = m.face
     const shake = f.head === 'shake' ? Math.sin(time * 8.5) * 0.26 * m.active : 0
     const nod = f.head === 'nod' ? Math.max(0, Math.sin(time * 9)) * 0.17 * m.active : 0

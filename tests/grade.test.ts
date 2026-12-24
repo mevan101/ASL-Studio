@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Coach } from '../src/core/grade'
+import { Coach, swept } from '../src/core/grade'
 import { SIGN_LIST, SIGNS } from '../src/data/signs'
 import { film } from './fake'
 
@@ -31,5 +31,19 @@ describe('coach', () => {
     }
     expect(worst('mother', 'father')).toBe('place')
     expect(worst('please', 'sorry')).toBe('shape')
+  })
+})
+
+describe('circles', () => {
+  it('counts turns, not back-and-forth', () => {
+    const at = (f: (t: number) => [number, number]) => Array.from({ length: 40 }, (_, i): [number, number, number] => [...f(i / 20), 0])
+    expect(swept(at((t) => [Math.cos(t * Math.PI * 2), Math.sin(t * Math.PI * 2)]))).toBeGreaterThan(5)
+    expect(swept(at((t) => [Math.sin(t * Math.PI * 2), Math.sin(t * Math.PI * 2) * 0.4]))).toBeLessThan(0.6)
+  })
+  it('does not take THANK YOU for PLEASE', () => {
+    for (const ease of [1, 1.15, 1.35]) {
+      const c = new Coach(SIGNS.please, false, ease)
+      expect(film(SIGNS.thank_you, { noise: 1 }).some((o) => c.push(o).pass)).toBe(false)
+    }
   })
 })

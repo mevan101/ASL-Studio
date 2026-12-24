@@ -6,6 +6,8 @@
 4. **Match the sign.** The coach looks for the sign's key poses, in order, in the last three seconds. It scores handshape, palm, location and movement on those moments (`src/core/grade.ts`).
 5. **Say one thing.** The weakest part becomes the hint. The hand comes before the movement.
 
+**Strictness.** Each age mode has an `ease`. At 1.35, position, palm and movement may be about a third further off. Handshape loosens less, because it tells most signs apart. Circles seen from the front must really go round.
+
 Face is coached but never blocks a sign, because glasses, beards and dim rooms confuse the tracker.
 
 ## What we measured
@@ -16,7 +18,8 @@ Face is coached but never blocks a sign, because glasses, beards and dim rooms c
 | 21 still letters, one signer, best guess | 86.8% right |
 | Weakest letters | M 61%, D 65%, N 75%, F 75%, H 78% |
 | A wrong handshape accepted by the coach | 0.6% for digits, 6% for letters |
-| Every sign against every other sign, simulated with tracker noise | 0.9% wrongly accepted |
+| Every sign against every other sign (249 signs), simulated with tracker noise | 0.7% wrongly accepted at standard strictness |
+| The same at the settings each age uses | 1.3% for adults, 2.4% for kids and seniors |
 
 Read these with care:
 

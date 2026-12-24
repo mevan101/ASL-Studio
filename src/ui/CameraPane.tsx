@@ -54,7 +54,9 @@ function lineHand(c: CanvasRenderingContext2D, p: P[], unit: number, colour: str
  * The learner's own mirror. Asks before it switches the camera on, explains what went
  * wrong if it cannot, and always offers a way to carry on without it.
  */
-export function CameraPane({ onFrame, ghost, good, children, onSkipCamera }: {
+export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small }: {
+  /** Just a mirror: no long explanations. */
+  small?: boolean
   onFrame: (f: Frame) => void
   ghost?: () => Ghost | undefined
   /** The attempt was accepted. */
@@ -120,7 +122,7 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera }: {
 
   const running = wanted === 'on' && state.at === 'running'
   return (
-    <div className="cam" data-good={good || undefined} data-running={running || undefined} data-left={leftHanded || undefined}>
+    <div className="cam" data-small={small || undefined} data-good={good || undefined} data-running={running || undefined} data-left={leftHanded || undefined}>
       <div className="cam-view" ref={box}>
         <canvas ref={chalk} className="cam-chalk" aria-hidden />
         <canvas ref={lines} aria-hidden />

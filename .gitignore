@@ -4,3 +4,4 @@ public/mediapipe
 *.local
 .DS_Store
 .impeccable
+*.tsbuildinfo

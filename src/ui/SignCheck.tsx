@@ -1,12 +1,14 @@
-import { ArrowsClockwise, Check, Eye } from '@phosphor-icons/react'
+import { ArrowsClockwise, Check, Eye, EyeSlash, VideoCamera } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Coach, type Param, PARAM_NAME, type Verdict } from '../core/grade'
 import type { Sentence } from '../data/course'
 import { said, SIGNS } from '../data/signs'
-import { logParts, useProfile } from '../state/store'
+import { logParts, useMode, useProfile } from '../state/store'
+import { Clip } from '../vision/clip'
 import type { Frame } from '../vision/tracker'
 import { buzz, Button, PART_ICON } from './bits'
 import { CameraPane } from './CameraPane'
+import { Replay } from './Me'
 import { SignerView } from './SignerView'
 
 const PARTS: Param[] = ['shape', 'palm', 'place', 'move', 'face']
@@ -58,25 +60,32 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
   const [slow, setSlow] = useState(false)
   const [take, setTake] = useState(0)
   const [face, setFace] = useState(true)
+  const { ease, patience } = useMode()
+  const [clip] = useState(() => new Clip())
+  /** After an attempt, the camera pane plays it back. */
+  const [replay, setReplay] = useState(false)
+  const [covered, setCovered] = useState(false)
   const coach = useRef<Coach>(null)
   const last = useRef({ draw: 0, hint: 0, seen: 0, finished: false, reached: 0 })
   const off = noCam || camera === 'off'
 
   useEffect(() => {
-    coach.current = new Coach(SIGNS[signs[at]], leftHanded)
+    coach.current = new Coach(SIGNS[signs[at]], leftHanded, ease)
     last.current.reached = 0
-  }, [signs, at, leftHanded])
+  }, [signs, at, leftHanded, ease])
+  useEffect(() => () => clip.clear(), [clip])
 
   // After a while, stop insisting: cameras are not always right.
   useEffect(() => {
     if (off || camera !== 'on') return
-    const t = setTimeout(() => setSlow(true), 15000)
+    const t = setTimeout(() => setSlow(true), patience * 1000)
     return () => clearTimeout(t)
-  }, [off, camera, at])
+  }, [off, camera, at, patience])
 
   const onFrame = useCallback((f: Frame) => {
     const c = coach.current
     const l = last.current
+    if (!l.finished) clip.add(f.obs.t)
     if (!c || l.finished) return
     const v = c.push(f.obs)
     l.reached = Math.min(v.reached, v.steps - 1)
@@ -92,6 +101,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
         l.finished = true
         setDone(true)
         setShown(true)
+        setReplay(true)
         onDone('coach', v)
       }
       coach.current = null
@@ -109,7 +119,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
       l.hint = f.obs.t
       setHint(v.hint)
     }
-  }, [at, signs, onDone])
+  }, [at, signs, onDone, clip])
 
   const ghost = useCallback(() => {
     if (recall) return undefined
@@ -122,6 +132,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
     last.current.finished = true
     setDone(true)
     setShown(true)
+    setReplay(clip.length > 1)
     if (how === 'skip' && coach.current?.bestVerdict) logParts(coach.current.bestVerdict.scores)
     onDone(how, coach.current?.bestVerdict)
   }
@@ -181,6 +192,13 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
           )}
         </div>
         <CameraPane onFrame={onFrame} ghost={ghost} good={done} onSkipCamera={onNoCam}>
+          {covered && !done && <div className="cam-cover"><p>Your picture is hidden. Go by feel. I can still see you.</p></div>}
+          {done && replay && <Replay clip={clip} />}
+          <div className="cam-tools">
+            {done
+              ? clip.length > 1 && <Button kind="soft" icon={replay ? VideoCamera : ArrowsClockwise} onClick={() => setReplay(!replay)}>{replay ? 'Back to live' : 'Watch my replay'}</Button>
+              : recall && <Button kind="soft" icon={covered ? Eye : EyeSlash} onClick={() => setCovered(!covered)}>{covered ? 'Show my picture' : 'Hide my picture'}</Button>}
+          </div>
           {!face && !done && <p className="cam-tip">I can't see your face. Sit back a little so your head and hands both fit.</p>}
         </CameraPane>
       </div>

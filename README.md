@@ -1,28 +1,33 @@
 # ASL Studio
 
-Learn American Sign Language by signing it. A 3D signer shows you a sign, you sign it back to your webcam, and a coach tells you which part to adjust: handshape, palm, location, movement or face.
+Learn American Sign Language by signing it. A 3D signer shows you a sign, you copy it next to them on your own camera, and a coach tells you which part to adjust: handshape, palm, location, movement or face.
 
 Free, open source, no account. Everything runs in your browser, and your camera picture never leaves your device.
 
-![The home screen: a 3D signer on yellow studio paper beside the words "Learn ASL by signing it"](docs/images/home.jpg)
+![The home screen: a 3D signer on yellow studio paper beside "Learn ASL by signing it" and a choice of kids, teens, adults or seniors](docs/images/home.jpg)
 
 ## What is inside
 
-- **45 lessons in 14 units**, from *hello* to conditionals and short stories. All of them are open, so start where you like.
-- **165 signs**, animated in 3D. Slow them down, or walk around the signer and look from behind.
+- **Four age modes.** Kids get short lessons, picture answers and an Animal Parade. Teens get quick games and a daily five to share. Seniors get larger text, slower signing and a hand warm-up. Each age has its own five characters.
+- **You, beside the signer.** With the camera on you see yourself while you practise. Copy a new sign side by side, then watch your own replay.
+- **67 lessons in 21 units**, from *hello* to conditionals and short stories, plus 29 short ones for kids. All of them are open, so start where you like.
+- **Conversations.** Order a coffee, meet somebody, see a doctor or get help. They sign, you choose a reply and sign it back. There is also a phrasebook to show people, and a signer who spells any name you type.
+- **249 signs**: 202 words plus letters, numbers and classifiers, animated in 3D. Slow them down, or walk around the signer and look from behind.
 - **A camera coach.** A white outline shows where your hands go, and live labels for each part show what is right and what to fix. No camera? Every lesson works without one.
 - **Real grammar**: topic first, question faces, head-shake negation, verbs that move between people, classifiers.
-- **Five games**: Spelling Rush, Catch the Sign, Copycat, Quick Reader and Question Face.
+- **Eight games**: Daily Five, Animal Parade, Hand warm-up, Spelling Rush, Catch the Sign, Copycat, Quick Reader and Question Face. Kids and seniors play without a clock.
 - **Spaced review** that brings a sign back just before you forget it.
 - **A dictionary** you can search by word or by handshape, with links to videos of real signers.
 - **A mirror** that names the handshape you are holding up.
 - Left-handed mode, keyboard control, reduced motion, and layouts from small phones to large screens.
 
-| The coach | Applause, Deaf style |
+| Copy it side by side | Have a conversation |
 | --- | --- |
-| ![The signer on the left, the camera on the right with a white hand outline to match](docs/images/coach.jpg) | ![Five signers waving raised hands after a finished lesson](docs/images/applause.jpg) |
+| ![The signer on the left, the learner's camera on the right, both signing hello](docs/images/coach.jpg) | ![A signer asks a question, with the learner's own picture in the corner and two replies to choose from](docs/images/talk.jpg) |
+| **Kids mode** | **Applause, Deaf style** |
+| ![Animal Parade: a girl signs an animal, with two animal pictures to choose from](docs/images/kids.jpg) | ![Five signers waving raised hands after a finished lesson](docs/images/applause.jpg) |
 
-In the coach picture, a film of another 3D signer stands in for the learner.
+In these pictures, a film of another 3D signer stands in for the learner.
 
 ## Run it
 
@@ -58,8 +63,9 @@ The camera side uses Google's MediaPipe models to find 21 points on each hand pl
 
 ## Please know
 
-- **The signs need review by Deaf signers.** They were written from published descriptions, not recorded from native signers. If one looks wrong, trust the person, not the app, and [open an issue](docs/ADDING_SIGNS.md).
+- **The signs need review by Deaf signers.** They were written from published descriptions with AI help, and many were checked against [Lifeprint](https://www.lifeprint.com/). No Deaf signer has reviewed them yet. If one looks wrong, trust the person, not the app, and [open an issue](docs/ADDING_SIGNS.md).
 - **The coach makes mistakes.** One camera is poor at depth and at fists such as M, N and T. You can always move on without its approval.
+- **We criticise it ourselves.** [docs/CRITIQUE.md](docs/CRITIQUE.md) lists what is weak and what should come next.
 - **An app is a start.** ASL is a complete language that belongs to the Deaf community. Learn from Deaf teachers and spend time with Deaf people.
 
 ## Licence

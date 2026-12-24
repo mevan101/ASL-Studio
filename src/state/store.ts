@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Param } from '../core/grade'
-import type { Look } from '../signer/rig'
+import { type Age, MODES } from '../data/ages'
 
 export interface Memory {
   /** Days until this sign is worth seeing again. */
@@ -15,8 +15,13 @@ export interface Profile {
   started: boolean
   leftHanded: boolean
   camera: 'on' | 'off' | 'ask'
+  /** The learner's own picture beside quizzes. */
+  mirror: 'small' | 'big' | 'hidden'
   speed: number
-  /** Index into CAST, or everyone in turn. */
+  /** For signing "my name is". Stays in this browser like everything else. */
+  name: string
+  age: Age
+  /** Index into the cast, or everyone in turn. */
   signer: number | 'mix'
   goal: number
   xp: number
@@ -29,24 +34,22 @@ export interface Profile {
   best: Record<string, number>
 }
 
-export const CAST: { name: string; look: Look }[] = [
-  { name: 'Bob', look: { skin: '#b9784f', hair: '#231815', shirt: '#18314f', style: 'bob' } },
-  { name: 'Crop', look: { skin: '#eab892', hair: '#7a3f1d', shirt: '#18314f', style: 'crop' } },
-  { name: 'Puffs', look: { skin: '#6f4329', hair: '#17110f', shirt: '#f4f1ea', style: 'puffs' } },
-  { name: 'Scarf', look: { skin: '#d39a72', hair: '#1f6d74', shirt: '#22303f', style: 'scarf' } },
-  { name: 'Bun', look: { skin: '#f0c7a6', hair: '#c9862f', shirt: '#23402f', style: 'bun' } },
-]
+/** The people you learn with. */
+export const castOf = (age: Age) => MODES[age].cast
+export const mode = () => MODES[state.age]
+export const useMode = () => MODES[useProfile().age]
 
 const KEY = 'asl-studio'
 const fresh = (): Profile => ({
-  v: 1, started: false, leftHanded: false, camera: 'ask', speed: 1, signer: 'mix', goal: 30,
+  v: 1, started: false, age: 'adults', leftHanded: false, camera: 'ask', mirror: 'small', speed: 1, name: '', signer: 'mix', goal: 30,
   xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {},
 })
 
+const tidy = (p: Profile): Profile => (MODES[p.age] ? p : { ...p, age: 'adults' })
 function read(): Profile {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return raw?.v === 1 ? { ...fresh(), ...raw } : fresh()
+    return raw?.v === 1 ? tidy({ ...fresh(), ...raw }) : fresh()
   } catch {
     return fresh()
   }
@@ -129,7 +132,7 @@ export function importProfile(text: string): boolean {
   try {
     const p = JSON.parse(text)
     if (p?.v !== 1 || typeof p.xp !== 'number' || typeof p.lessons !== 'object') return false
-    set({ ...fresh(), ...p })
+    set(tidy({ ...fresh(), ...p }))
     return true
   } catch {
     return false

@@ -1,21 +1,32 @@
-import { ArrowRight, Check, HandWaving, X } from '@phosphor-icons/react'
+import { ArrowRight, Check, Copy, HandWaving, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Paper } from '../data/course'
 import type { Exercise } from '../data/exercises'
 import { said, SIGNS } from '../data/signs'
 import { applause } from '../signer/applause'
-import { addXp, CAST, remember } from '../state/store'
+import { addXp, mode, remember } from '../state/store'
 import { buzz, Button, Stars } from '../ui/bits'
 import { go } from '../ui/route'
+import { NoCam } from '../ui/Me'
 import { Cast, SignerView } from '../ui/SignerView'
 import { ExerciseView, type Result } from './Exercises'
 
 const signOf = (e: Exercise) => ('sign' in e ? e.sign : undefined)
 
 export interface Summary {
+  /** Right at the first try, per exercise that asked something. */
+  first: boolean[]
   stars: 1 | 2 | 3
   xp: number
 }
+
+interface End {
+  next?: { label: string; path: string }
+  /** Text the learner can copy to show friends. */
+  share?: string
+}
+const opened = Date.now()
+let rested = opened
 
 /** Runs a list of exercises; missed ones come back at the end. */
 export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
@@ -25,14 +36,14 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
   cast: number
   /** Where the close button goes. */
   home?: string
-  onFinish?: (s: Summary) => { next?: { label: string; path: string } } | void
+  onFinish?: (s: Summary) => End | void
 }) {
   const [queue, setQueue] = useState(exercises)
   const [at, setAt] = useState(0)
   const [result, setResult] = useState<Result>()
   const [noCam, setNoCam] = useState(false)
-  const [end, setEnd] = useState<Summary & { next?: { label: string; path: string } }>()
-  const tally = useRef({ xp: 0, missed: 0, again: new Set<Exercise>() })
+  const [end, setEnd] = useState<Summary & End>()
+  const tally = useRef({ xp: 0, missed: 0, first: [] as boolean[], again: new Set<Exercise>() })
   const main = useRef<HTMLElement>(null)
   const ex = queue[at]
   const passive = ex && (ex.kind === 'note' || ex.kind === 'watch')
@@ -52,7 +63,13 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
     const t = tally.current
     const id = signOf(ex)
     if (result.right) t.xp += 2
+    if (result.right !== null && !t.again.has(ex)) t.first.push(result.right)
+    else if (result.right === null) t.first.push(false)
     if (id && result.right !== null) remember(id, result.right)
+    // Three good reps while signing along: no need to be tested on the same thing next.
+    if (ex.kind === 'watch' && result.right) {
+      setQueue((q) => q.filter((x, i) => !(i === at + 1 && x.kind === 'sign' && x.sign === ex.sign && !x.recall)))
+    }
     if (result.right === false) {
       t.missed++
       buzz([20, 60, 20])
@@ -72,7 +89,7 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
       return
     }
     const t = tally.current
-    const s: Summary = { stars: t.missed === 0 ? 3 : t.missed < 3 ? 2 : 1, xp: t.xp + 10 }
+    const s: Summary = { stars: t.missed === 0 ? 3 : t.missed < 3 ? 2 : 1, xp: t.xp + 10, first: t.first }
     addXp(s.xp)
     setEnd({ ...s, ...(onFinish?.(s) ?? {}) })
   }, [at, queue.length, onFinish])
@@ -108,7 +125,7 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
             <Applause title={title} exercises={exercises} end={end} home={home} />
           ) : (
             <div className="player-ex" key={at}>
-              <ExerciseView ex={ex} result={result} settle={settle} noCam={noCam} onNoCam={() => setNoCam(true)} next={next} />
+              <NoCam value={noCam}><ExerciseView ex={ex} result={result} settle={settle} noCam={noCam} onNoCam={() => setNoCam(true)} next={next} /></NoCam>
             </div>
           )}
         </main>
@@ -137,10 +154,17 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
 function Applause({ title, exercises, end, home }: {
   title: string
   exercises: Exercise[]
-  end: Summary & { next?: { label: string; path: string } }
+  end: Summary & End
   home: string
 }) {
-  const claps = useMemo(() => CAST.map((_, i) => applause(i * 0.37)), [])
+  const claps = useMemo(() => mode().cast.map((_, i) => applause(i * 0.37)), [])
+  const [copied, setCopied] = useState(false)
+  const [rest] = useState(() => {
+    const m = mode().rest
+    if (!m || Date.now() - rested < m * 60_000) return 0
+    rested = Date.now()
+    return m
+  })
   const signs = [...new Set(exercises.map(signOf).filter((s): s is string => !!s))]
   return (
     <div className="applause">
@@ -153,9 +177,13 @@ function Applause({ title, exercises, end, home }: {
             <Check size={18} weight="bold" aria-hidden /> You practised {signs.slice(0, 8).map((s) => said(SIGNS[s])).join(', ')}{signs.length > 8 && ' and more'}.
           </p>
         )}
+        {rest > 0 && <p className="hook">You have been signing for a while. Shake out your hands, get a drink and come back later.</p>}
         <div className="row">
+          {end.share && (
+            <Button icon={Copy} onClick={() => navigator.clipboard?.writeText(end.share!).then(() => setCopied(true), () => {})}>{copied ? 'Copied' : 'Copy my result'}</Button>
+          )}
           {end.next && <Button onClick={() => go(end.next!.path)}>{end.next.label}</Button>}
-          <Button kind={end.next ? 'soft' : 'main'} onClick={() => go(home)}>{home ? 'Go back' : 'Back to lessons'}</Button>
+          <Button kind={end.next || end.share ? 'soft' : 'main'} onClick={() => go(home)}>{home ? 'Go back' : 'Back to lessons'}</Button>
         </div>
       </div>
       <div className="applause-cast" aria-hidden>

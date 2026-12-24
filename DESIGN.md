@@ -27,6 +27,16 @@ Gabarito for headings, buttons and labels. Atkinson Hyperlegible Next for readin
 - Interface changes take 150 to 300ms, easing out. Only the celebration and progress take longer. Everything respects reduced motion; the signs themselves still move, since they are the content.
 - Celebration is Deaf applause: the cast raises both hands and twists them. No sound anywhere.
 
+## Ages
+
+One design, four settings. `data-age` on `<html>` changes text size (kids 108%, seniors 118%). The rest lives in `src/data/ages.ts`: cast, speed, strictness, clock and games. Kids answer with pictures instead of words. Nothing is babyish: same paper, same colours, same signs.
+
+## The learner's picture
+
+- Beside the signer, never on top of a face or a hand.
+- Mirrored, as people expect. The signer is not mirrored.
+- Hidden with one tap.
+
 ## Rules
 
 - One thing to do per screen, with the main button in the same place.

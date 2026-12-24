@@ -24,6 +24,8 @@ export interface Lesson {
   words?: string[]
   note?: Note
   sentences?: string[]
+  /** For young children: no reading, fewer choices, no grammar tests. */
+  young?: boolean
   /** Practise question faces with the camera. */
   faceDrill?: boolean
 }
@@ -39,7 +41,7 @@ export type Paper = 'marigold' | 'turquoise' | 'sky' | 'coral' | 'leaf' | 'pink'
 
 // ---- facial grammar ----
 export const ASK: Face = { brow: 1, tilt: 8, mouth: 0.2 }
-const WH: Face = { brow: -1, tilt: 8, mouth: -0.1 }
+export const WH: Face = { brow: -1, tilt: 8, mouth: -0.1 }
 const TOPIC: Face = { brow: 0.85, tilt: -5, mouth: 0.1 }
 const NO: Face = { brow: -0.4, head: 'shake', mouth: -0.4 }
 const yn = (n: number) => [{ from: 0, to: n - 1, face: ASK, label: 'Brows up: yes/no question' }]
@@ -77,6 +79,39 @@ export const SENTENCES: Record<string, Sentence> = Object.fromEntries([
   S('give_book', 'book give_me please', 'Please give me the book.', ['I will give you the book.', 'Do you need the book?'], [topic()]),
   S('help_tomorrow', 'tomorrow help_you', 'I will help you tomorrow.', ['You helped me yesterday.', 'Will you help me tomorrow?']),
   S('friend_there', 'my friend there deaf', 'My friend over there is Deaf.', ['My friend is not here.', 'My brother is Deaf.']),
+  S('aunt_married', 'my aunt marry', 'My aunt is married.', ['My uncle is Deaf.', 'My aunt is my friend.']),
+  S('son_what', 'your son name what', "What is your son's name?", ["Is your daughter's name Mia?", 'Where is your son?'], wh(4)),
+  S('dog_like', 'you like dog', 'Do you like dogs?', ['You want a dog.', 'I like cats.'], yn(3)),
+  S('fish_eat', 'cat like eat fish', 'Cats like to eat fish.', ['The dog wants the cat.', 'I like birds and fish.']),
+  S('hungry_you', 'you hungry', 'Are you hungry?', ['Are you thirsty?', 'You are hungry.'], yn(2)),
+  S('coffee_please', 'coffee please', 'Coffee, please.', ['Tea, thank you.', 'I like coffee.']),
+  S('cookie_more', 'you want more cookie', 'Do you want more cookies?', ['You ate the cookies.', 'I want candy.'], yn(4)),
+  S('need_doctor', 'help me want doctor', 'Help, I want a doctor.', ['The doctor is my friend.', 'I like the hospital.']),
+  S('hurt_there', 'me hurt', "I'm hurt.", ["I'm hungry.", 'It is not serious.']),
+  S('call_police', 'emergency please phone police', "It's an emergency. Please call the police.", ['There is a fire at the hospital.', 'Please be careful with my phone.']),
+  S('wait_please', 'wait please', 'Wait, please.', ['Come here, please.', 'Help, please.']),
+  S('write_please', 'me deaf please write', "I'm Deaf. Please write it down.", ["I'm hearing. Please sign.", 'Please talk to my friend.']),
+  S('interpreter_want', 'me want interpreter', 'I want an interpreter.', ['I want to talk later.', 'Show me, please.']),
+  S('live_where', 'you live where', 'Where do you live?', ['When were you born?', 'Do you live here?'], wh(3)),
+  S('from_where', 'you from where', 'Where are you from?', ['Where are you going?', 'Who are you?'], wh(3)),
+  S('bed_go', 'tired me go bed', "I'm tired. I'm going to bed.", ['I just woke up.', 'The bed is too small.']),
+  S('wash_finish', 'clothes wash finish', 'The clothes are washed.', ['Wash your hands first.', 'I want new clothes.'], [topic()]),
+  S('store_need', 'store me go need milk', "I'm going to the store. I need milk.", ['The store has no milk.', 'I work at the store.'], [topic()]),
+  S('dance_can', 'you can dance', 'Can you dance?', ['Do you like music?', 'You are dancing.'], yn(3)),
+  S('rain_now', 'now rain', "It's raining now.", ['It will snow tomorrow.', 'It rained yesterday.']),
+  S('snow_if', 'tomorrow snow me go school not', "If it snows tomorrow, I won't go to school.", ['It snowed at school yesterday.', 'I like snow, so I go outside.'], [
+    { from: 0, to: 1, face: TOPIC, label: 'Brows up: if' }, { from: 2, to: 5, face: NO, label: 'Head shake: not' }]),
+  S('dog_big', 'your dog big', 'Your dog is big.', ['My dog is small.', 'Is your cat new?']),
+  S('sign_practice', 'sign hard me practice', 'Signing is hard. I practise.', ['Signing is easy for me.', 'I teach signing.'], [topic()]),
+  // Two- and three-sign sentences for the children's path.
+  S('kid_banana', 'me want banana', 'I want a banana.', ['I want an apple.', 'Do you want a banana?']),
+  S('kid_milk', 'more milk please', 'More milk, please.', ['No more water.', 'Milk, thank you.']),
+  S('kid_ice', 'me like ice_cream', 'I like ice cream.', ['I want candy.', 'Do you like ice cream?']),
+  S('kid_brother', 'my brother', 'My brother.', ['My sister.', 'Your brother.']),
+  S('kid_grandma', 'me love grandmother', 'I love Grandma.', ['I love Grandpa.', 'Grandma loves me.']),
+  S('kid_tired', 'me tired', "I'm tired.", ["I'm scared.", "I'm hurt."]),
+  S('kid_cat', 'black cat', 'A black cat.', ['A white cat.', 'A black dog.']),
+  S('kid_play', 'you want play', 'Do you want to play?', ['Do you want to dance?', 'I want to play.'], yn(3)),
   S('cold_if', 'tomorrow cold me go not', "If it's cold tomorrow, I won't go.", ["Tomorrow is cold and I'm going.", "It was cold, so I didn't go."],
     [{ from: 0, to: 1, face: ASK, label: 'Brows up: if' }, { from: 2, to: 4, face: NO, label: 'Head shake: not' }]),
   S('learn_why', 'me learn sign why my sister deaf', "I'm learning to sign because my sister is Deaf.", ['Why is my sister learning to sign?', 'My sister teaches me to sign.'],
@@ -129,6 +164,8 @@ export const COURSE: Unit[] = [
       { id: 'people-3', title: 'Brothers and sisters', signs: ['brother', 'sister', 'baby', 'child'] },
       { id: 'people-4', title: 'Friends and community', signs: ['friend', 'family', 'deaf', 'hearing', 'sign'], sentences: ['mother_deaf', 'friend_hearing'], note: {
         title: 'Deaf with a capital D', body: 'Many Deaf people see themselves as a community with its own language and culture, not as people with a problem to fix. ASL is the heart of it.', show: ['deaf'] } },
+      { id: 'people-5', title: 'Aunts, uncles, cousins', signs: ['aunt', 'uncle', 'cousin'] },
+      { id: 'people-6', title: 'Married with children', signs: ['marry', 'husband', 'wife', 'son', 'daughter'], sentences: ['aunt_married'] },
     ],
   },
   {
@@ -138,6 +175,27 @@ export const COURSE: Unit[] = [
       { id: 'daily-2', title: 'Want, like, more', signs: ['want', 'like', 'dont_like', 'more'], sentences: ['want_water', 'want_more_milk'] },
       { id: 'daily-3', title: 'Help and finish', signs: ['help', 'finish', 'bathroom'], sentences: ['help_please'] },
       { id: 'daily-4', title: 'Home comforts', signs: ['home', 'sleep', 'hot', 'cold'] },
+      { id: 'daily-5', title: 'Hungry and thirsty', signs: ['hungry', 'thirsty', 'bread', 'cheese', 'egg'], sentences: ['hungry_you'] },
+      { id: 'daily-6', title: 'Something sweet', signs: ['coffee', 'cookie', 'banana', 'ice_cream'], sentences: ['coffee_please', 'cookie_more'] },
+    ],
+  },
+  {
+    id: 'animals', title: 'Animals', level: 'beginner', paper: 'marigold', about: 'Whiskers, trunks and floppy ears.',
+    lessons: [
+      { id: 'animals-1', title: 'Pets', signs: ['dog', 'cat', 'bird', 'fish'], sentences: ['dog_like', 'fish_eat'], note: {
+        title: 'Signs that look like the thing', body: 'Whiskers for CAT, a beak for BIRD, a trunk for ELEPHANT. Many animal signs draw one feature you cannot miss.', show: ['cat', 'elephant'] } },
+      { id: 'animals-2', title: 'On the farm', signs: ['horse', 'cow', 'pig', 'duck'] },
+      { id: 'animals-3', title: 'Big and small', signs: ['bear', 'elephant', 'mouse', 'rabbit'] },
+      { id: 'animals-4', title: 'Shells and wings', signs: ['turtle', 'butterfly', 'monkey'] },
+    ],
+  },
+  {
+    id: 'health', title: 'When it matters', level: 'beginner', paper: 'coral', about: 'Pain, doctors and emergencies. Worth knowing before you need it.',
+    lessons: [
+      { id: 'health-1', title: 'At the doctor', signs: ['hurt', 'doctor', 'medicine', 'hospital'], sentences: ['hurt_there', 'need_doctor'], note: {
+        title: 'Sign HURT where it hurts', body: 'Move HURT next to the sore spot. At your head it means headache, at your belly it means stomach ache.', show: ['hurt'] } },
+      { id: 'health-2', title: 'Emergency', signs: ['emergency', 'phone', 'police', 'fire', 'careful'], sentences: ['call_police'], note: {
+        title: 'In a real emergency', body: 'Do not count on a few signs. In the US many areas accept texts to 911, and relay services can connect a signed call. Find out what works where you live.', show: ['emergency'] } },
     ],
   },
   {
@@ -148,6 +206,15 @@ export const COURSE: Unit[] = [
       { id: 'questions-2', title: 'When, why, how', signs: ['when', 'why', 'how', 'which'], sentences: ['want_which', 'home_when'] },
       { id: 'questions-3', title: 'Questions with your face', signs: [], faceDrill: true, sentences: ['want_more_milk', 'friend_hearing'], note: {
         title: 'Your eyebrows are punctuation', body: 'Brows up asks a yes/no question. Brows down asks who, what, where or why. Same hands, different face, different sentence.', show: ['you', 'happy'], faces: yn(2) } },
+    ],
+  },
+  {
+    id: 'talk', title: 'Keep the chat going', level: 'intermediate', paper: 'leaf', about: 'What to sign when you get stuck, and what to ask next.',
+    lessons: [
+      { id: 'talk-1', title: 'When you get stuck', signs: ['excuse_me', 'wait', 'write', 'interpreter'], sentences: ['wait_please', 'write_please', 'interpreter_want'], note: {
+        title: 'Getting stuck is normal', body: 'Do not nod along. Ask for a repeat, ask them to go slower, spell the word, point, or write it down. Deaf people do this with hearing people all the time.', show: ['excuse_me', 'wait'] } },
+      { id: 'talk-2', title: 'Talk, answer, show', signs: ['talk', 'answer', 'show'] },
+      { id: 'talk-3', title: 'Where are you from?', signs: ['from', 'live', 'welcome', 'i_love_you'], sentences: ['from_where', 'live_where', 'son_what'] },
     ],
   },
   {
@@ -188,11 +255,41 @@ export const COURSE: Unit[] = [
     ],
   },
   {
+    id: 'house', title: 'Around the house', level: 'intermediate', paper: 'pink', about: 'Rooms, chores and getting dressed.',
+    lessons: [
+      { id: 'house-1', title: 'House and home', signs: ['house', 'door', 'table', 'bed'], sentences: ['bed_go'] },
+      { id: 'house-2', title: 'Clothes and washing', signs: ['sit', 'clothes', 'shoes', 'wash'], sentences: ['wash_finish'] },
+    ],
+  },
+  {
+    id: 'town', title: 'Out and about', level: 'intermediate', paper: 'marigold', about: 'Shopping, walking and a night out.',
+    lessons: [
+      { id: 'town-1', title: 'At the store', signs: ['store', 'money', 'buy', 'walk'], sentences: ['store_need'] },
+      { id: 'town-2', title: 'Fun with friends', signs: ['with', 'game', 'music', 'dance'], sentences: ['dance_can'] },
+    ],
+  },
+  {
+    id: 'nature', title: 'Look outside', level: 'intermediate', paper: 'sky', about: 'Weather you can see on somebody’s hands.',
+    lessons: [
+      { id: 'nature-1', title: 'Rain, snow, wind', signs: ['rain', 'snow', 'wind'], sentences: ['rain_now', 'snow_if'], note: {
+        title: 'Turn up the weather', body: 'Do not add a sign for "heavy". Make RAIN bigger, faster and with puffed cheeks, and it pours.', show: ['rain', 'wind'] } },
+      { id: 'nature-2', title: 'Trees and stars', signs: ['tree', 'flower', 'star'] },
+    ],
+  },
+  {
+    id: 'describe', title: 'What is it like?', level: 'intermediate', paper: 'turquoise', about: 'Big, funny, hard, wrong: say what you think.',
+    lessons: [
+      { id: 'describe-1', title: 'Big, small, beautiful', signs: ['big', 'small', 'new', 'beautiful'], sentences: ['dog_big'] },
+      { id: 'describe-2', title: 'Right, wrong, funny', signs: ['right', 'wrong', 'funny', 'hard'] },
+      { id: 'describe-3', title: 'Keep at it', signs: ['try', 'practice', 'ready'], sentences: ['sign_practice'] },
+    ],
+  },
+  {
     id: 'pairs', title: 'One small change', level: 'advanced', paper: 'leaf', about: 'Signs that differ by a single part.',
     lessons: [
       { id: 'pairs-1', title: 'Summer, ugly, dry', signs: ['summer', 'ugly', 'dry'], note: {
         title: 'Same hand, new place', body: 'SUMMER, UGLY and DRY are one movement at three heights. Aim is everything.', show: ['summer', 'ugly', 'dry'] } },
-      { id: 'pairs-2', title: 'Apple or onion', signs: ['apple', 'onion', 'cat', 'bird'] },
+      { id: 'pairs-2', title: 'Apple, onion, candy', signs: ['apple', 'onion', 'candy'] },
       { id: 'pairs-3', title: 'Colors', signs: ['red', 'blue', 'green', 'yellow', 'purple'], note: {
         title: 'Shake the first letter', body: 'Blue, green, yellow and purple all twist the first letter of the English word. Red, black and white have signs of their own.', show: ['blue', 'green', 'yellow'] } },
       { id: 'pairs-4', title: 'Same and different', signs: ['same', 'different', 'black', 'white'], sentences: ['cat_black'] },
@@ -232,10 +329,9 @@ export const CHANGES: [string, string, Exclude<Param, 'face'>][] = [
   ['please', 'sorry', 'shape'], ['apple', 'onion', 'place'], ['summer', 'ugly', 'place'], ['ugly', 'dry', 'place'],
   ['give_you', 'give_me', 'move'], ['help_you', 'help_me', 'move'], ['letter_k', 'letter_p', 'palm'], ['letter_u', 'letter_h', 'palm'],
   ['letter_g', 'letter_q', 'palm'], ['num_2', 'letter_v', 'palm'], ['blue', 'green', 'shape'], ['yellow', 'blue', 'shape'],
-  ['letter_u', 'letter_v', 'shape'], ['letter_a', 'letter_s', 'shape'], ['num_1', 'num_4', 'shape'], ['num_7', 'num_8', 'shape'],
+  ['aunt', 'uncle', 'place'], ['husband', 'wife', 'place'], ['son', 'daughter', 'place'], ['apple', 'candy', 'shape'], ['letter_u', 'letter_v', 'shape'], ['letter_a', 'letter_s', 'shape'], ['num_1', 'num_4', 'shape'], ['num_7', 'num_8', 'shape'],
 ]
 
-export const LESSONS = COURSE.flatMap((u) => u.lessons.map((l) => ({ ...l, unit: u })))
 export const LEVELS: { id: Level; name: string; blurb: string }[] = [
   { id: 'beginner', name: 'Beginner', blurb: 'Meet people, spell names, ask for what you need.' },
   { id: 'intermediate', name: 'Intermediate', blurb: 'Real sentences, with your face doing the grammar.' },

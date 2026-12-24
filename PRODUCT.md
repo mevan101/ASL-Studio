@@ -5,10 +5,13 @@ Free, open-source web app that teaches American Sign Language by watching you si
 ## Who it is for
 - Total beginners: hearing people with a Deaf friend, relative, coworker or customer; parents of deaf children; the curious.
 - Returning learners who know the alphabet and want sentences and grammar.
+- Children from about 5, teenagers and older people, each with their own characters, pace and games (`src/data/ages.ts`). Age is a choice, never a gate.
 - They practise in short sessions, at a desk or a propped-up phone, in ordinary room light, standing or sitting far enough back for the camera to see their hands.
 
 ## What it must do
 - Show each sign clearly from the front, at any speed, and let the learner turn the signer around.
+- Let learners see themselves beside the signer while they practise, and hide the picture when they are ready to go without it.
+- Get people talking: conversations and phrases, not only single signs.
 - Watch the learner through the webcam and say *which part* of the sign is off: handshape, palm, location, movement or face.
 - Teach grammar that is ASL's own (topic first, question faces, negation, directional verbs), never "English on the hands".
 - Bring signs back for review just before they are forgotten.

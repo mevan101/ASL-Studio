@@ -1,13 +1,15 @@
 import { ArrowsClockwise, ArrowUUpLeft, Check, Eye, X } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { type Param, PARAM_NAME } from '../core/grade'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Coach, type Param, PARAM_NAME } from '../core/grade'
 import type { Exercise } from '../data/exercises'
 import { describe } from '../data/describe'
 import { ASK, SENTENCES } from '../data/course'
 import { SIGNS, said, word } from '../data/signs'
-import { useProfile } from '../state/store'
-import { Button, Choice, PART_ICON } from '../ui/bits'
+import { set as setProfile, useMode, useProfile } from '../state/store'
+import { buzz, Button, Choice, PART_ICON } from '../ui/bits'
 import { CameraPane } from '../ui/CameraPane'
+import { Me, useSeesMe } from '../ui/Me'
+import { hasPicture, Picture } from '../ui/Picture'
 import { SignCheck } from '../ui/SignCheck'
 import { SignerView } from '../ui/SignerView'
 
@@ -30,15 +32,17 @@ const VIEWS = [{ value: 14, label: 'Front' }, { value: 72, label: 'Side' }, { va
 const SPEEDS = [{ value: 1, label: 'Normal' }, { value: 0.45, label: 'Slow' }]
 
 /** The signer with speed and viewpoint controls. */
-export function Viewer({ signs, faces, onSign, take: outer = 0 }: { signs: string[]; faces?: Parameters<typeof SignerView>[0]['faces']; onSign?: (i: number) => void; take?: number }) {
+export function Viewer({ signs, faces, onSign, me, take: outer = 0 }: { signs: string[]; /** Put the learner's own picture next to the signer. */ me?: boolean; faces?: Parameters<typeof SignerView>[0]['faces']; onSign?: (i: number) => void; take?: number }) {
+  const { age } = useProfile()
   const [yaw, setYaw] = useState(14)
   const [speed, setSpeed] = useState(1)
   return (
-    <div className="viewer">
+    <div className="viewer" data-me={me || undefined}>
+      {me && <Me />}
       <SignerView signs={signs} faces={faces} yaw={yaw} speed={speed} take={outer} turnable onSign={onSign} />
       <div className="viewer-bar">
         <Choice label="Speed" value={speed} options={SPEEDS} onChange={setSpeed} />
-        <Choice label="View from" value={yaw} options={VIEWS} onChange={setYaw} />
+        {age !== 'kids' && <Choice label="View from" value={yaw} options={VIEWS} onChange={setYaw} />}
       </div>
     </div>
   )
@@ -81,7 +85,63 @@ function Note({ ex, next }: ExerciseProps<'note'>) {
   )
 }
 
-function Watch({ ex, next }: ExerciseProps<'watch'>) {
+function Watch(p: ExerciseProps<'watch'>) {
+  return useSeesMe() ? <SignAlong {...p} /> : <JustWatch {...p} />
+}
+const REPS = 3
+/** Signer and learner side by side. Nothing is marked wrong; matching reps fill the beads. */
+function SignAlong({ ex, next, settle, result }: ExerciseProps<'watch'>) {
+  const s = SIGNS[ex.sign]
+  const { leftHanded } = useProfile()
+  const { ease } = useMode()
+  const coach = useMemo(() => new Coach(s, leftHanded, ease), [s, leftHanded, ease])
+  const [n, setN] = useState(0)
+  const [hint, setHint] = useState('')
+  const last = useRef({ hint: 0, hit: 0, n: 0 })
+  return (
+    <div className="check along">
+      <div className="along-text">
+        <h1>{word(s)}</h1>
+        <p className="lede">{s.how}</p>
+      </div>
+      <div className="check-stage">
+        <div className="check-signer"><Viewer signs={[ex.sign]} /></div>
+        <CameraPane
+          good={!!result}
+          ghost={() => {
+            const step = coach.goal.steps[0]
+            return n ? undefined : { main: step.main.points, other: step.other?.points }
+          }}
+          onFrame={(f) => {
+            const l = last.current
+            if (l.n >= REPS || f.obs.t - l.hit < 0.7) return
+            const v = coach.push(f.obs)
+            if (v.pass) {
+              coach.reset()
+              Object.assign(l, { hit: f.obs.t, hint: f.obs.t, n: l.n + 1 })
+              setN(l.n)
+              setHint(l.n < REPS ? 'Yes! And again' : '')
+              buzz(25)
+              if (l.n >= REPS) settle({ right: true, title: `That's ${said(s)}, ${REPS} times`, detail: s.hook })
+            } else if (f.hands.length && f.obs.t - l.hint > 1.3) {
+              l.hint = f.obs.t
+              setHint(v.hint)
+            }
+          }}
+        />
+      </div>
+      {!result && (
+        <div className="check-foot along-foot">
+          <p className="hint" aria-live="polite">{hint || 'Sign along with the signer'}</p>
+          <ol className="beads" aria-label={`Matched ${n} of ${REPS} times`}>{Array.from({ length: REPS }, (_, i) => <li key={i} data-done={i < n || undefined} />)}</ol>
+          <Button onClick={next}>Now you try</Button>
+          <Button kind="plain" onClick={() => setProfile({ mirror: 'hidden' })}>Just watch</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+function JustWatch({ ex, next }: ExerciseProps<'watch'>) {
   const s = SIGNS[ex.sign]
   return (
     <div className="split">
@@ -92,18 +152,20 @@ function Watch({ ex, next }: ExerciseProps<'watch'>) {
         <PartsList sign={ex.sign} />
         <Button className="go" onClick={next}>Now you try</Button>
       </div>
-      <Viewer signs={[ex.sign]} />
+      <Viewer signs={[ex.sign]} me />
     </div>
   )
 }
 
 /** Big answer buttons. Number keys work too. */
-function Options({ list, answer, picked, onPick, label }: {
+function Options({ list, answer, picked, onPick, label, pictures }: {
   list: { id: string; label: string }[]
   answer: string
   picked?: string
   onPick: (id: string) => void
   label: string
+  /** Show what each sign means instead of making the learner read. */
+  pictures?: boolean
 }) {
   useEffect(() => {
     if (picked) return
@@ -115,12 +177,12 @@ function Options({ list, answer, picked, onPick, label }: {
     return () => removeEventListener('keydown', key)
   })
   return (
-    <div className="options" role="group" aria-label={label}>
+    <div className="options" data-pictures={pictures || undefined} role="group" aria-label={label}>
       {list.map((o, i) => {
         const state = picked ? (o.id === answer ? 'right' : o.id === picked ? 'wrong' : 'rest') : undefined
         return (
           <button type="button" key={o.id} disabled={!!picked} data-state={state} onClick={() => onPick(o.id)}>
-            <kbd aria-hidden>{i + 1}</kbd>
+            {pictures ? <Picture sign={o.id} /> : <kbd aria-hidden>{i + 1}</kbd>}
             <span>{o.label}</span>
             {state === 'right' && <Check size={22} weight="bold" aria-label="Right answer" />}
             {state === 'wrong' && <X size={22} weight="bold" aria-label="Your answer" />}
@@ -137,6 +199,7 @@ const same = (a: string, b: string) => {
 }
 
 function Meaning({ ex, settle }: ExerciseProps<'meaning'>) {
+  const { age } = useProfile()
   const [picked, setPicked] = useState<string>()
   const pick = (id: string) => {
     setPicked(id)
@@ -145,10 +208,10 @@ function Meaning({ ex, settle }: ExerciseProps<'meaning'>) {
   }
   return (
     <div className="split split-quiz">
-      <Viewer signs={[ex.sign]} />
+      <Viewer signs={[ex.sign]} me />
       <div className="split-text">
         <h1>What does this mean?</h1>
-        <Options label="Meanings" list={ex.options.map((o) => ({ id: o, label: word(SIGNS[o]) }))} answer={ex.sign} picked={picked} onPick={pick} />
+        <Options label="Meanings" list={ex.options.map((o) => ({ id: o, label: word(SIGNS[o]) }))} answer={ex.sign} picked={picked} onPick={pick} pictures={age === 'kids' && ex.options.every(hasPicture)} />
       </div>
     </div>
   )
@@ -173,7 +236,7 @@ function Pick({ ex, settle }: ExerciseProps<'pick'>) {
   return (
     <div className="pick">
       <h1>Which one is {quote(said(SIGNS[ex.sign]))}?</h1>
-      <div className="pick-row">
+      <div className="pick-row" data-n={ex.options.length}>
         {ex.options.map((o, i) => (
           <button
             type="button" key={o} className="pick-card" disabled={!!picked} onClick={() => pick(o)}
@@ -184,6 +247,7 @@ function Pick({ ex, settle }: ExerciseProps<'pick'>) {
             <span className="pick-label"><kbd aria-hidden>{i + 1}</kbd>{picked && word(SIGNS[o])}</span>
           </button>
         ))}
+        <Me className="pick-me" />
       </div>
     </div>
   )
@@ -209,6 +273,7 @@ function Change({ ex, settle }: ExerciseProps<'change'>) {
             <figcaption className="pick-label">{word(s)}</figcaption>
           </figure>
         ))}
+        <Me className="pick-me" />
       </div>
       <Options
         label="Parts of a sign" answer={ex.answer} picked={picked}
@@ -233,7 +298,8 @@ function Read({ ex, settle, result }: ExerciseProps<'read'>) {
   }
   return (
     <div className="split split-quiz">
-      <div className="viewer">
+      <div className="viewer" data-me>
+        <Me />
         <SignerView signs={signs} play="once" take={take} speed={speed} label="The signer, spelling a word" />
         <div className="viewer-bar">
           <Button kind="soft" icon={ArrowsClockwise} onClick={() => setTake(take + 1)}>Spell it again</Button>
@@ -259,7 +325,7 @@ function Sentence({ ex, settle }: ExerciseProps<'sentence'>) {
   return (
     <div className="split split-quiz">
       <div className="stack">
-        <Viewer signs={s.signs} faces={s.faces} onSign={setI} />
+        <Viewer signs={s.signs} faces={s.faces} onSign={setI} me />
         {picked && <Gloss s={s} now={i} />}
       </div>
       <div className="split-text">
@@ -312,7 +378,7 @@ function Order({ ex, settle, result }: ExerciseProps<'order'>) {
         ))}
       </div>}
       {result ? (
-        <div className="order-play"><Viewer signs={s.signs} faces={s.faces} /></div>
+        <div className="order-play"><Viewer signs={s.signs} faces={s.faces} me /></div>
       ) : (
         <div className="row">
           <Button onClick={check} disabled={line.length < 2}>Check order</Button>

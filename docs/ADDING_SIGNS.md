@@ -27,4 +27,6 @@ Always write signs for the dominant hand. Left-handed learners get the mirror im
 2. Add the sign to a lesson in `src/data/course.ts`.
 3. `npm test`. It checks that the coach accepts a good version of every sign, right- and left-handed, and that sentences only use signs already taught.
 
+For kids, add a picture to `src/ui/Picture.tsx` so the sign can be an answer. Conversations are in `src/data/talk.ts`.
+
 Signs vary by region, age and community. If yours is a variant, say so in the pull request and we can note it in `how`.

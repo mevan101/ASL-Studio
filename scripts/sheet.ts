@@ -1,6 +1,7 @@
 // Contact sheets for reviewing the signer: /dev.html?shapes or /dev.html?signs=mother,father&yaw=35
 import { SHAPE_LIST } from '../src/core/shapes'
 import { K, placeKeys, type Sign, timeline } from '../src/core/sign'
+import { AGES } from '../src/data/ages'
 import { SIGNS } from '../src/data/signs'
 import { stage, type View } from '../src/signer/stage'
 
@@ -25,6 +26,8 @@ if (q.has('shapes')) {
       cell(`${s.id} ${yaw}`, { timeline: timeline([sign], { bare: true }), framing: 'hand', yaw })
     }
   }
+} else if (q.has('people')) {
+  for (const m of AGES) for (const p of m.cast) cell(p.name, { look: p.look, framing: (q.get('framing') ?? 'bust') as never, timeline: timeline([SIGNS[q.get('sign') ?? 'hello']]), time: 0.65 })
 } else {
   const ids = q.get('signs')?.split(',') ?? Object.keys(SIGNS)
   for (const id of ids) {
