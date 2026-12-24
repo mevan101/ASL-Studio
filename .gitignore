@@ -5,3 +5,4 @@ public/mediapipe
 .DS_Store
 .impeccable
 *.tsbuildinfo
+__pycache__

@@ -1,9 +1,10 @@
 import { CameraSlash, CircleNotch, VideoCamera } from '@phosphor-icons/react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toImage } from '../core/observe'
 import type { V3 } from '../core/vec'
 import { get, set, useProfile } from '../state/store'
 import { camera, useCamera } from '../vision/camera'
+import { Advisor, framingTip, type Light, lightOf } from '../vision/framing'
 import { Steady } from '../vision/smooth'
 import type { Frame } from '../vision/tracker'
 import { Button } from './bits'
@@ -74,9 +75,21 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
     goodNow.current = good
   }, [good])
 
+  const [tip, setTip] = useState<string>()
+  const advice = useRef<{ advisor: Advisor; light?: Light; lit: number }>(null)
+  const advise = (f: Frame) => {
+    const a = (advice.current ??= { advisor: new Advisor(), lit: 0 })
+    if (f.obs.t - a.lit > 1) {
+      a.lit = f.obs.t
+      a.light = lightOf(camera.video, f)
+    }
+    setTip(a.advisor.push(framingTip(f, a.light), f.obs.t))
+  }
+
   const state = useCamera(wanted === 'on', (f) => {
     onFrame(f)
     draw(f)
+    if (!small) advise(f)
   })
 
   /** What is on screen now. The hands are drawn on every screen refresh, not only when a new picture is ready. */
@@ -168,6 +181,7 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
         <canvas ref={lines} aria-hidden />
       </div>
       {running && children}
+      {running && tip && !good && <p className="cam-tip" role="status">{tip}</p>}
       {wanted === 'on' && (state.at === 'loading' || state.at === 'idle') && (
         <div className="cam-note" role="status">
           <CircleNotch className="spin" size={36} weight="bold" aria-hidden />

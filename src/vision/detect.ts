@@ -1,4 +1,4 @@
-import type { FaceLandmarker, HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
+import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
 import type { FaceBox } from '../core/observe'
 import type { V3 } from '../core/vec'
 
@@ -37,7 +37,10 @@ export async function load<K extends Kind>(kind: K, base: string, inWorker: bool
       return (picture, t) => readHands(m.detectForVideo(picture, t))
     }
     const m = await FaceLandmarker.createFromOptions(files, { baseOptions, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true })
-    return (picture, t) => readFace(m.detectForVideo(picture, t))
+    return (picture, t) => {
+      const f = m.detectForVideo(picture, t)
+      return readFace(f.faceLandmarks[0], Object.fromEntries((f.faceBlendshapes[0]?.categories ?? []).map((c) => [c.categoryName, c.score])))
+    }
   }
   const gpu = await make('GPU').catch(() => undefined)
   const pace = gpu && inWorker ? time(gpu) : 0
@@ -73,10 +76,8 @@ function readHands(h: ReturnType<HandLandmarker['detectForVideo']>): HandSeen[] 
   }))
 }
 
-function readFace(f: ReturnType<FaceLandmarker['detectForVideo']>): FaceSeen | undefined {
-  const p = f.faceLandmarks[0]
+export function readFace(p: NormalizedLandmark[] | undefined, shape: Record<string, number>): FaceSeen | undefined {
   if (!p) return undefined
-  const shape = Object.fromEntries((f.faceBlendshapes[0]?.categories ?? []).map((c) => [c.categoryName, c.score]))
   const up = ((shape.browInnerUp ?? 0) + (shape.browOuterUpLeft ?? 0) + (shape.browOuterUpRight ?? 0)) / 3
   const down = ((shape.browDownLeft ?? 0) + (shape.browDownRight ?? 0)) / 2
   const mid = (p[234].x + p[454].x) / 2

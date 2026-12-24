@@ -9,6 +9,8 @@ const parts = (s: Sign) => [
   JSON.stringify([s.motion?.circle?.plane, s.keys.slice(1).map((k, i) => k.o.map((v, a) => Math.round((v - s.keys[i].o[a]) * 20)))]),
 ]
 const spelled = (s: Sign) => s.topic === 'letters' || s.topic === 'numbers'
+/** More than one part differs, but a hand on its way home from one can look like the other. */
+const ALSO = [['tomorrow', 'yesterday']]
 const cache = new Map<string, Sign[]>()
 
 /**
@@ -23,7 +25,7 @@ export function rivalsOf(id: string): Sign[] {
     out = SIGN_LIST.filter((s) => {
       // Spelled shapes that look alike are compared inside the coach.
       if (s.id === id || spelled(s) || spelled(me) || !s.other !== !me.other) return false
-      if (CHANGES.some(([a, b]) => (a === id && b === s.id) || (b === id && a === s.id))) return true
+      if ([...CHANGES, ...ALSO].some(([a, b]) => (a === id && b === s.id) || (b === id && a === s.id))) return true
       const theirs = parts(s)
       return mine.filter((p, i) => p !== theirs[i]).length === 1
     }).slice(0, 4)

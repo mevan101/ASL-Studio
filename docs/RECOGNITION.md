@@ -28,11 +28,22 @@ Face is coached but never blocks a sign, because glasses, beards and dim rooms c
 
 We ran the coach on phone recordings from [PopSign ASL v1.0](https://signdata.cc.gatech.edu/), made by Georgia Tech and the Deaf Professional Arts Network (CC BY 4.0). The first 249 signs share 87 words with it. The settings were tuned on one group of signers and then checked on eight others, who were kept back.
 
-| Held-back signers, one try each | Before | Now | Now, kids and seniors |
+| Held-back signers, one try each | At first | First tuning | First tuning, kids and seniors |
 | --- | --- | --- | --- |
 | Correct one-handed signs accepted (120 clips) | 35% | 71% | 79% |
 | A different sign wrongly accepted | 1.0% | 4.1% | 6.1% |
 | Two-handed signs made with one hand, in one-hand mode (30 clips) | not possible | 53% | 60% |
+
+We then ran a larger sample of the same recordings (854 clips, of which 242 are from held-back signers) over the first tuning and the version in the app now. The numbers for the first tuning are lower here than above, because this sample includes the signs added later.
+
+| Held-back signers, larger sample | First tuning | Now | Now, kids and seniors |
+| --- | --- | --- | --- |
+| Correct one-handed signs accepted (159 clips) | 66% | 74% | 83% |
+| A different sign wrongly accepted | 3.9% | 4.8% | 7.1% |
+| Two-handed signs made with one hand, in one-hand mode (83 clips) | 55% | 61% | 71% |
+| A different sign wrongly accepted there | 7.5% | 9.1% | 14.4% |
+
+Three changes made the difference. The fingers are read over two pictures, not one. The handshape may be read up to 0.16 seconds before or after the hand is in place. And a near tie with a similar sign no longer counts against the learner. Part of the gain is plain leniency: more wrong signs get through too. Judging a handshape against all the others did not help, so we left it out. Our first way of holding on to a covered hand made the coach **worse** on these recordings, so we rewrote it until it did no harm. Whether it helps with two real hands is untested, because these signers hold a phone in one of them.
 
 The signs added later were compared with three recordings each while we wrote them, so this is **not** an independent test: 74 of 124 clips were accepted (60%), or 82 (66%) with the kids' and seniors' settings. CUTE, ZEBRA and LION do worst. Almost half of the new signs, including the numbers from 11 to 20 and all four idiom signs, had no recording to compare with.
 

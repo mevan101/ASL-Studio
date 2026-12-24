@@ -8,9 +8,9 @@ A blunt review of our own app, written on 24 December 2026 against version 1 and
 *Now:* the app and README say so openly, every dictionary entry links to video of real signers, and corrections need no coding. *Still needed:* a Deaf reviewer with the power to delete things. Until then, call this a practice partner, not a teacher.
 
 **2. The coach told fluent signers they were wrong two times out of three.** It passed every test we wrote, because we had tested it on our own cartoon. Then we played it recordings of real signers. It accepted 35% of their correct one-handed signs.
-*Now:* it accepts 71%, on signers it was not tuned on, and 79% in the kids' and seniors' modes. The price is that a different sign slips through about 4 to 6 times in 100, up from 1. *Still bad:* being wrong about 3 fluent signers in 10 is not good enough. No beginner has been tested, and two-handed signs made with both hands have not been tested on anyone. The numbers are in [RECOGNITION.md](RECOGNITION.md).
+*Now:* it accepts 74%, on signers it was not tuned on, and 83% in the kids' and seniors' modes. The price is that a different sign slips through about 5 to 7 times in 100, up from 1. *Still bad:* being wrong about 1 fluent signer in 4 is not good enough. No beginner has been tested, and two-handed signs made with both hands have not been tested on anyone. The numbers are in [RECOGNITION.md](RECOGNITION.md).
 
-**3. The 3D signers are puppets.** Studies of signing avatars find that Deaf viewers rate computer-made ones poorly ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8866438/)). Ours have stiff shoulders and small faces, and the face carries grammar in ASL. They are good for one thing: slowing a sign down and walking around it.
+**3. The 3D signers are puppets.** Studies of signing avatars find that Deaf viewers rate computer-made ones poorly ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8866438/)). Ours used to push their hands through their own chest and flip their wrists between signs. A test now checks every sign and sentence for that. They still have small faces, and the face carries grammar in ASL. They are good for one thing: slowing a sign down and walking around it.
 *Still needed:* video of Deaf signers inside the lessons.
 
 **4. It cannot understand you.** In Talk, you choose a reply and the coach checks that one reply. It does not read free signing. Any app of this size that says it does is lying.
@@ -36,7 +36,7 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 
 | | Kids | Teens | Adults | Seniors |
 | --- | --- | --- | --- | --- |
-| Path | 46 short lessons, animals early | Full course | Full course | Full course |
+| Path | 51 short lessons, animals early | Full course | Full course | Full course |
 | Signer speed | 80% | 100% | 100% | 70% |
 | Coach | Lenient | Standard | Standard | Lenient |
 | Games | Animal Parade, no clock | Daily Five, timed games | Daily Five, timed games | Hand warm-up, no clock |
@@ -56,12 +56,14 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 - **Idioms are the riskiest thing here.** They are slang, they vary, and tone decides whether TRAIN GONE is a joke or an insult. We kept seven, and each says when to use it.
 - **Sound can become a crutch.** Somebody who always hears the word may stop reading the hands. That is why it starts switched off and never speaks before you answer.
 - **The voice is still a computer.** It sounds natural, but every line is recorded once, so it says a sentence the same way each time. It needs a connection the first time you hear a line.
-- **Coach accuracy on the new signs is lower** than on the old ones: 60% of fluent signers' clips, against 71%.
+- **Coach accuracy on the new signs is lower** than on the old ones: 60% of fluent signers' clips, against 71%, when we last measured them apart.
 
 ## New games and lessons, and what worries us about them
 
 - **No new signs, on purpose.** The new lessons, stories and games reuse the 326 signs we have, because nobody Deaf has checked those yet. The sentences are new, and they need the same check.
 - **The lessons on Deaf manners were written from the outside.** We took them from [Lifeprint](https://www.lifeprint.com/), the [National Association of the Deaf](https://www.nad.org/) and [Gallaudet University](https://gallaudet.edu/). People differ, and a multiple-choice question makes manners look simpler than they are.
+- **16 more lessons and 5 kids' stories, still no new signs.** They add 45 sentences written by us, not by Deaf signers. Three signs of one sentence can each be right and the sentence still sound odd.
+- **We changed the hand angle of six signs** (THIRSTY, NOT, OLD, PHONE, DANCE and the jumping legs), because the arm could not reach the old angle without going through the body. Those need a Deaf reviewer's eye first.
 - **Black ASL gets one question.** It deserves lessons made by Black Deaf signers. Ours only says that it exists and is not "wrong ASL".
 - **The first draft of the dog story sent children the wrong way.** Signing HOUSE took them to the tree. Now a test signs every fork of every story, for each age and either hand. That test uses our own 3D signer, not real people.
 - **Sixteen games is a lot to choose from.** They are now grouped by what you feel like doing. Nobody outside the project has told us whether that helps.
