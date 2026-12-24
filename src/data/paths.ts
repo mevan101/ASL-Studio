@@ -1,5 +1,6 @@
 import type { Age } from './ages'
-import { COURSE, type Lesson, type Unit } from './course'
+import { COURSE, type Lesson, SENTENCES, type Unit } from './course'
+import { ENGLISH_IDIOM, IDIOM } from './idioms'
 
 /**
  * The way through the signs for each age. Teens and adults share the main course.
@@ -56,3 +57,15 @@ export const lessonsFor = (age: Age) => flat(pathFor(age))
 export const ALL_LESSONS = [...flat(COURSE), ...flat(KIDS)]
 /** Seniors see their path in one list; levels would put health after spelling. */
 export const byLevel = (age: Age) => age === 'teens' || age === 'adults'
+
+/** What a lesson looks like from outside. Some teach no new signs, only what to do with them. */
+export function signsOf(l: Lesson): string[] {
+  if (l.signs.length) return l.signs
+  const [idiom, english, sentence, spelled] = [l.idioms?.[0], l.english?.[0], l.sentences?.[0], l.words?.[0]]
+  if (idiom) return IDIOM[idiom].signs
+  if (english) return ENGLISH_IDIOM[english].signs
+  if (sentence) return SENTENCES[sentence].signs
+  if (spelled) return [...spelled].map((c) => `letter_${c}`)
+  return l.note?.show ?? ['hello']
+}
+export const kindOf = (l: Lesson) => (l.idioms || l.english ? 'Idioms' : l.sentences ? 'Sentences' : l.words ? 'Spelling' : 'Practice')

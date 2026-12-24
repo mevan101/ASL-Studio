@@ -1,5 +1,5 @@
 import { BookOpen, ChartBar, ChatsCircle, GameController, GraduationCap } from '@phosphor-icons/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react'
 import { ALL_LESSONS, lessonsFor, pathFor } from './data/paths'
 import { buildLesson } from './data/exercises'
 import { SIGNS, word } from './data/signs'
@@ -36,7 +36,30 @@ export function Logo() {
   )
 }
 
+/** One broken page must never take the whole studio down with it. */
+class Safe extends Component<{ at: string; children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError = () => ({ broken: true })
+  componentDidUpdate(was: { at: string }) {
+    if (this.state.broken && was.at !== this.props.at) this.setState({ broken: false })
+  }
+  render() {
+    if (!this.state.broken) return this.props.children
+    return (
+      <div className="loading" role="alert">
+        <h1>Something went wrong on this page</h1>
+        <p>Your progress is safe. <a href="#/dictionary">Open the dictionary</a>, or <a href="" onClick={(e) => (e.preventDefault(), location.reload())}>load this page again</a>.</p>
+      </div>
+    )
+  }
+}
+
 export function App() {
+  const [page, id] = useRoute()
+  return <Safe at={`${page}/${id}`}><Pages /></Safe>
+}
+
+function Pages() {
   const [page = '', id = ''] = useRoute()
   const { age } = useProfile()
   // Text size and a few spacings follow the age mode.
