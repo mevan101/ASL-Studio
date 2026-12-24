@@ -1,10 +1,11 @@
 import { BookOpen, ChartBar, ChatsCircle, GameController, GraduationCap } from '@phosphor-icons/react'
-import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react'
+import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { ALL_LESSONS, lessonsFor, pathFor } from './data/paths'
 import { buildLesson } from './data/exercises'
 import { SIGNS, word } from './data/signs'
 import { Learn } from './screens/Learn'
 import { canSave, get, set, useProfile } from './state/store'
+import { numbers, tell } from './state/visits'
 import { useRoute } from './ui/route'
 
 const lessonPage = () => import('./screens/Lesson')
@@ -57,6 +58,8 @@ class Safe extends Component<{ at: string; children: ReactNode }, { broken: bool
 
 export function App() {
   const [page, id] = useRoute()
+  // Counts the visit wherever somebody starts. No counter, no problem.
+  useEffect(() => void numbers().catch(() => {}), [])
   return <Safe at={`${page}/${id}`}><Pages /></Safe>
 }
 
@@ -112,9 +115,16 @@ function Pages() {
             : <Learn />}
         </Suspense>
       </main>
+      <Visits />
       {!canSave && <p className="toast" role="status">This browser is not letting us save, so your progress will be lost when you close the tab.</p>}
     </div>
   )
+}
+/** Very small, at the very bottom. Stays away when the counter does not answer. */
+function Visits() {
+  const [text, setText] = useState('')
+  useEffect(() => void numbers().then((n) => setText(tell(n))).catch(() => {}), [])
+  return <footer className="visits">{text && <p title="Counted without names or cookies">{text}</p>}</footer>
 }
 const Loading = () => <div className="loading" role="status">Setting up the studio</div>
 

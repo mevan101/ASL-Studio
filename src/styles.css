@@ -99,6 +99,7 @@ kbd { display: grid; place-items: center; flex: none; width: 28px; height: 28px;
 .shell:has(.page) .top nav a[aria-current] { background: var(--ink); color: #fff; }
 .page { padding: 7rem var(--wide) 5rem; }
 .loading { display: grid; place-content: center; min-height: 70dvh; padding: 2rem; font: 650 1.25rem var(--display); text-align: center; }
+.visits { min-height: 2.6rem; padding: 0 var(--wide) 1rem; color: var(--ink-2); font-size: 0.75rem; text-align: center; }
 .toast { position: fixed; inset: auto 1rem 1rem; z-index: 10; width: fit-content; margin-inline: auto; padding: 0.9rem 1.2rem; border-radius: var(--r-m); background: var(--ink); color: #fff; }
 
 /* ---- the paper: wall rolls into floor ---- */
