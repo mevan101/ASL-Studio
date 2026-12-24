@@ -1,18 +1,20 @@
 import { ArrowsClockwise, ArrowUUpLeft, Check, Eye, X } from '@phosphor-icons/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Param, PARAM_NAME } from '../core/grade'
 import type { Exercise } from '../data/exercises'
 import { describe } from '../data/describe'
 import { ASK, SENTENCES } from '../data/course'
 import { SIGNS, said, word } from '../data/signs'
-import { coachFor } from '../state/coach'
-import { set as setProfile, useMode, useProfile } from '../state/store'
-import { buzz, Button, Choice, PART_ICON } from '../ui/bits'
+import { useProfile } from '../state/store'
+import { Button, Choice, PART_ICON } from '../ui/bits'
 import { CameraPane } from '../ui/CameraPane'
-import { Me, useSeesMe } from '../ui/Me'
+import { Me } from '../ui/Me'
 import { hasPicture, Picture } from '../ui/Picture'
 import { SignCheck } from '../ui/SignCheck'
 import { SignerView } from '../ui/SignerView'
+import { say } from '../ui/sound'
+import { Duet } from './Duet'
+import { EnglishQuiz, IdiomQuiz, StoryTime } from './Expressions'
 
 export interface Result {
   /** null: skipped, neither right nor wrong. */
@@ -86,80 +88,8 @@ function Note({ ex, next }: ExerciseProps<'note'>) {
   )
 }
 
-function Watch(p: ExerciseProps<'watch'>) {
-  return useSeesMe() ? <SignAlong {...p} /> : <JustWatch {...p} />
-}
-const REPS = 3
-/** Signer and learner side by side. Nothing is marked wrong; matching reps fill the beads. */
-function SignAlong({ ex, next, settle, result }: ExerciseProps<'watch'>) {
-  const s = SIGNS[ex.sign]
-  const { leftHanded, oneHand } = useProfile()
-  const { ease } = useMode()
-  const coach = useMemo(() => coachFor(s.id), [s, leftHanded, oneHand, ease])
-  const [n, setN] = useState(0)
-  const [hint, setHint] = useState('')
-  const last = useRef({ hint: 0, hit: 0, n: 0 })
-  return (
-    <div className="check along">
-      <div className="along-text">
-        <h1>{word(s)}</h1>
-        <p className="lede">{s.how}</p>
-      </div>
-      <div className="check-stage">
-        <div className="check-signer"><Viewer signs={[ex.sign]} /></div>
-        <CameraPane
-          good={!!result}
-          ghost={() => {
-            const step = coach.goal.steps[0]
-            return n ? undefined : { main: step.main.points, other: step.other?.points }
-          }}
-          onFrame={(f) => {
-            const l = last.current
-            if (l.n >= REPS || f.obs.t - l.hit < 0.7) return
-            const v = coach.push(f.obs)
-            if (v.pass) {
-              coach.reset()
-              Object.assign(l, { hit: f.obs.t, hint: f.obs.t, n: l.n + 1 })
-              setN(l.n)
-              setHint(l.n < REPS ? 'Yes! And again' : '')
-              buzz(25)
-              if (l.n >= REPS) settle({ right: true, title: `That's ${said(s)}, ${REPS} times`, detail: s.hook })
-            } else if (f.hands.length && f.obs.t - l.hint > 1.3) {
-              l.hint = f.obs.t
-              setHint(v.hint)
-            }
-          }}
-        />
-      </div>
-      {!result && (
-        <div className="check-foot along-foot">
-          <p className="hint" aria-live="polite">{hint || 'Sign along with the signer'}</p>
-          <ol className="beads" aria-label={`Matched ${n} of ${REPS} times`}>{Array.from({ length: REPS }, (_, i) => <li key={i} data-done={i < n || undefined} />)}</ol>
-          <Button onClick={next}>Now you try</Button>
-          <Button kind="plain" onClick={() => setProfile({ mirror: 'hidden' })}>Just watch</Button>
-        </div>
-      )}
-    </div>
-  )
-}
-function JustWatch({ ex, next }: ExerciseProps<'watch'>) {
-  const s = SIGNS[ex.sign]
-  return (
-    <div className="split">
-      <div className="split-text">
-        <h1>{word(s)}</h1>
-        <p className="lede">{s.how}</p>
-        {s.hook && <p className="hook">{s.hook}</p>}
-        <PartsList sign={ex.sign} />
-        <Button className="go" onClick={next}>Now you try</Button>
-      </div>
-      <Viewer signs={[ex.sign]} me />
-    </div>
-  )
-}
-
 /** Big answer buttons. Number keys work too. */
-function Options({ list, answer, picked, onPick, label, pictures }: {
+export function Options({ list, answer, picked, onPick, label, pictures }: {
   list: { id: string; label: string }[]
   answer: string
   picked?: string
@@ -219,6 +149,8 @@ function Meaning({ ex, settle }: ExerciseProps<'meaning'>) {
 }
 
 function Pick({ ex, settle }: ExerciseProps<'pick'>) {
+  // The word is the question here, so hearing it gives nothing away.
+  useEffect(() => say(said(SIGNS[ex.sign])), [ex.sign])
   const [picked, setPicked] = useState<string>()
   const pick = useCallback((id: string) => {
     setPicked(id)
@@ -495,7 +427,7 @@ function FaceIt({ ex, settle, noCam, onNoCam, result }: ExerciseProps<'face'>) {
 }
 
 const VIEW = {
-  note: Note, watch: Watch, meaning: Meaning, pick: Pick, sign: SignIt, change: Change, read: Read, spell: Spell,
+  note: Note, watch: Duet, idiom: IdiomQuiz, english: EnglishQuiz, story: StoryTime, meaning: Meaning, pick: Pick, sign: SignIt, change: Change, read: Read, spell: Spell,
   sentence: Sentence, order: Order, perform: Perform, face: FaceIt,
 }
 export function ExerciseView(p: ExerciseProps<Exercise['kind']>) {

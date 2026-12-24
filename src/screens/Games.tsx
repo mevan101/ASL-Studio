@@ -15,8 +15,11 @@ import { go } from '../ui/route'
 import { Me } from '../ui/Me'
 import { Picture } from '../ui/Picture'
 import { SignerView } from '../ui/SignerView'
+import { SoundButton } from '../ui/SoundButton'
+import { say as speak, tone } from '../ui/sound'
 import type { Frame } from '../vision/tracker'
 import { Player } from './Lesson'
+import { Beat, Match, Spot, StoryPlayer } from './MoreGames'
 import { CALM, GAMES } from './Practice'
 
 export function Game({ id }: { id: string }) {
@@ -29,10 +32,14 @@ export function Game({ id }: { id: string }) {
     case 'reader': return <Reader key={round} again={again} />
     case 'brows': return <Brows key={round} />
     case 'parade': return <Parade key={round} again={again} />
+    case 'match': return <Match key={round} again={again} />
+    case 'beat': return <Beat key={round} again={again} />
+    case 'spot': return <Spot key={round} again={again} />
+    case 'story': return <StoryPlayer />
     case 'daily': return <Daily />
     case 'warmup': return <Warmup key={round} />
     case 'review': return <Review />
-    default: return SIGNS[id] ? <Single id={id} /> : <main><h1 className="loading">That game does not exist. <a href="#/practice">See all games</a></h1></main>
+    default: return id.startsWith('story-') ? <StoryPlayer id={id.slice(6)} /> : SIGNS[id] ? <Single id={id} /> : <main><h1 className="loading">That game does not exist. <a href="#/practice">See all games</a></h1></main>
   }
 }
 
@@ -43,7 +50,7 @@ function Review() {
   return <Player exercises={ex} title="Review" paper="marigold" cast={2} home="practice" />
 }
 function Single({ id }: { id: string }) {
-  const [ex] = useState((): Exercise[] => [{ kind: 'sign', sign: id, recall: false }, { kind: 'sign', sign: id, recall: true }])
+  const [ex] = useState((): Exercise[] => [{ kind: 'watch', sign: id }, { kind: 'sign', sign: id, recall: true }])
   return <Player exercises={ex} title={word(SIGNS[id])} paper="turquoise" cast={1} home={`dictionary/${id}`} />
 }
 const ASKS: [string, 'up' | 'down', string][] = [
@@ -82,13 +89,13 @@ function useClock(seconds: number, running: boolean, onEnd: () => void) {
   return left
 }
 /** Against the clock, or ten goes at your own pace, depending on the age mode. */
-function useRound(seconds: number, running: boolean, goes: number) {
+export function useRound(seconds: number, running: boolean, goes: number) {
   const { clock } = ageMode()
   const [out, setOut] = useState(false)
   const left = useClock(seconds, clock && running && !out, () => setOut(true))
   return clock ? { left, total: seconds, over: out, calm: false } : { left: 10 - goes, total: 10, over: goes >= 10, calm: true }
 }
-function Frame({ id, score, left, total = 60, calm, over, again, children }: {
+export function GameFrame({ id, score, left, total = 60, calm, over, again, children }: {
   /** Counting goes, not seconds. */
   calm?: boolean
   id: string
@@ -104,6 +111,7 @@ function Frame({ id, score, left, total = 60, calm, over, again, children }: {
   const unit = score === 1 ? g.unit.replace(/s$/, '') : g.unit
   useEffect(() => {
     if (!over || !score) return
+    tone('win')
     addXp(score * 2)
     if (score > was) set((p) => ({ best: { ...p.best, [id]: score } }))
     // Runs once, when the game ends.
@@ -117,6 +125,7 @@ function Frame({ id, score, left, total = 60, calm, over, again, children }: {
         {left !== undefined && !calm && <div className="progress" role="timer" aria-label={`${Math.ceil(left)} seconds left`}><span style={{ transform: `scaleX(${left / total})` }} /></div>}
         {left === undefined && <div className="progress-gap" />}
         <p className="score"><b>{score}</b> {unit}</p>
+        <SoundButton />
       </header>
       <main className="player-main">
         {over ? (
@@ -131,7 +140,7 @@ function Frame({ id, score, left, total = 60, calm, over, again, children }: {
     </div>
   )
 }
-function Ready({ id, onStart, children }: { id: string; onStart: () => void; children?: React.ReactNode }) {
+export function Ready({ id, onStart, children }: { id: string; onStart: () => void; children?: React.ReactNode }) {
   const g = GAMES.find((x) => x.id === id)!
   return (
     <div className="over">
@@ -165,6 +174,8 @@ function Rush({ again }: { again: () => void }) {
     setW(w + 1)
     setScore(score + 1)
     buzz([20, 40, 40])
+    tone('good')
+    speak(target)
   }
   const onFrame = (f: Frame) => {
     if (!live) setLive(true)
@@ -178,7 +189,7 @@ function Rush({ again }: { again: () => void }) {
   }
   const ghost = (): Ghost | undefined => coach.current ? { main: coach.current.goal.steps[0].main.points } : undefined
   return (
-    <Frame id="rush" score={score} {...clock} over={over} again={again}>
+    <GameFrame id="rush" score={score} {...clock} over={over} again={again}>
       {!on ? (
         <Ready id="rush" onStart={() => setOn(true)}>
           <Button className="btn-big" onClick={() => (set({ camera: 'on' }), setOn(true))}>{cam === 'on' ? 'Start game' : 'Turn on camera'}</Button>
@@ -196,7 +207,7 @@ function Rush({ again }: { again: () => void }) {
           </div>
         </div>
       )}
-    </Frame>
+    </GameFrame>
   )
 }
 
@@ -225,7 +236,7 @@ function Reader({ again }: { again: () => void }) {
   }
   const signs = useMemo(() => [...name].map((c) => `letter_${c}`), [name])
   return (
-    <Frame id="reader" score={score} {...clock} over={over} again={again}>
+    <GameFrame id="reader" score={score} {...clock} over={over} again={again}>
       {!on ? <Ready id="reader" onStart={() => setOn(true)} /> : (
         <div className="split split-quiz">
           <div className="viewer" data-me><Me /><SignerView signs={signs} play="once" take={take} speed={0.8 + (clock.calm ? 0 : score * 0.1)} who={4} label="The signer, spelling a name" /></div>
@@ -244,7 +255,7 @@ function Reader({ again }: { again: () => void }) {
           </form>
         </div>
       )}
-    </Frame>
+    </GameFrame>
   )
 }
 const Said = ({ say }: { say?: { right: boolean; text: string } }) => (
@@ -276,6 +287,8 @@ function Catch({ again }: { again: () => void }) {
     setSay({ right, text: right ? `Caught ${said(SIGNS[id])}` : `That was ${said(SIGNS[id])}` })
     if (right) setScore((s) => s + 1)
     buzz(right ? 20 : [20, 50, 20])
+    tone(right ? 'good' : 'miss')
+    speak(said(SIGNS[id]))
     setN((x) => x + 1)
   }, [id])
   useEffect(() => {
@@ -288,7 +301,7 @@ function Catch({ again }: { again: () => void }) {
     return () => removeEventListener('keydown', key)
   }, [on, over, options, pick])
   return (
-    <Frame id="catch" score={score} {...clock} over={over} again={again}>
+    <GameFrame id="catch" score={score} {...clock} over={over} again={again}>
       {!on ? <Ready id="catch" onStart={() => setOn(true)} /> : (
         <div className="split split-quiz">
           <div className="viewer" data-me><Me /><SignerView signs={[id]} who={n} speed={1 + (clock.calm ? 0 : score * 0.07)} /></div>
@@ -301,7 +314,7 @@ function Catch({ again }: { again: () => void }) {
           </div>
         </div>
       )}
-    </Frame>
+    </GameFrame>
   )
 }
 
@@ -333,11 +346,12 @@ function Copycat({ again }: { again: () => void }) {
   }, [phase, mode, line, at, leftHanded])
   const hit = () => {
     buzz(20)
+    tone('tick')
     if (at + 1 < line.length) setAt(at + 1)
     else grow(line)
   }
   return (
-    <Frame id="copycat" score={score} over={phase === 'over'} again={again}>
+    <GameFrame id="copycat" score={score} over={phase === 'over'} again={again}>
       {!mode ? (
         <Ready id="copycat" onStart={() => {}}>
           <Button className="btn-big" onClick={() => start('camera')}>{cam === 'on' ? 'Sign it back' : 'Turn on camera'}</Button>
@@ -383,7 +397,7 @@ function Copycat({ again }: { again: () => void }) {
           )}
         </div>
       )}
-    </Frame>
+    </GameFrame>
   )
 }
 
@@ -406,11 +420,13 @@ function Parade({ again }: { again: () => void }) {
   }, [id, leftHanded])
   const join = () => {
     buzz([20, 40, 20])
+    tone('good')
+    speak(said(SIGNS[id]))
     setNope(false)
     setLine((l) => [...l, zoo[l.length]])
   }
   return (
-    <Frame id="parade" score={line.length} over={over} again={again}>
+    <GameFrame id="parade" score={line.length} over={over} again={again}>
       {!mode ? (
         <Ready id="parade" onStart={() => {}}>
           <Button className="btn-big" onClick={() => (set({ camera: 'on' }), setMode('camera'))}>{cam === 'on' ? 'Sign the animals' : 'Turn on camera'}</Button>
@@ -444,7 +460,7 @@ function Parade({ again }: { again: () => void }) {
           <ol className="line" aria-label="The parade">{line.map((a) => <li key={a}><Picture sign={a} size={52} /><span className="sr">{said(SIGNS[a])}</span></li>)}</ol>
         </div>
       )}
-    </Frame>
+    </GameFrame>
   )
 }
 

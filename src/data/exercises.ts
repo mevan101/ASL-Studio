@@ -1,6 +1,8 @@
 import type { Param } from '../core/grade'
 import { CHANGES, type Lesson, type Note, type Sentence, SENTENCES } from './course'
+import { ENGLISH_IDIOM, IDIOM } from './idioms'
 import { SIGN_LIST, SIGNS } from './signs'
+import type { Story } from './stories'
 
 export type Exercise =
   | { kind: 'note'; note: Note }
@@ -16,6 +18,11 @@ export type Exercise =
   | { kind: 'order'; sentence: Sentence; tiles: string[] }
   /** Sign a whole sentence to the camera. */
   | { kind: 'perform'; sentence: Sentence }
+  /** What does this ASL idiom mean? */
+  | { kind: 'idiom'; id: string; options: string[] }
+  /** Put an English idiom into ASL. */
+  | { kind: 'english'; id: string; options: string[] }
+  | { kind: 'story'; story: Story; seed: number }
   | { kind: 'face'; en: string; want: 'up' | 'down'; signs: string[] }
 
 export type Rng = () => number
@@ -33,6 +40,10 @@ export const shuffle = <T,>(list: T[], r: Rng): T[] => {
   }
   return a
 }
+
+/** Signs written out by convention; spelled words get hyphens. */
+export const glossOf = (signs: string[]) =>
+  signs.map((s, i) => (/^letter_/.test(s) && /^letter_/.test(signs[i - 1] ?? '') ? '-' : i ? ' ' : '') + SIGNS[s].gloss).join('')
 
 /** Wrong answers worth thinking about: same topic first, and never a synonym. */
 export function distractors(id: string, n: number, r: Rng, prefer: string[] = []): string[] {
@@ -101,6 +112,14 @@ export function buildLesson(l: Lesson, seed: number): Exercise[] {
   // One sentence a lesson is signed from start to finish.
   const whole = l.sentences?.map((id) => SENTENCES[id]).filter((s) => s.signs.length > 1 && s.signs.length < 6)
   if (whole?.length) out.push({ kind: 'perform', sentence: whole[Math.floor(r() * whole.length)] })
+  l.idioms?.forEach((id) => out.push({ kind: 'idiom', id, options: shuffle([IDIOM[id].en, ...IDIOM[id].not], r) }))
+  l.english?.forEach((id) => {
+    const e = ENGLISH_IDIOM[id]
+    out.push({ kind: 'english', id, options: shuffle([glossOf(e.signs), ...e.not], r) })
+  })
+  // An idiom without new signs still ends with your own hands.
+  const say = shuffle([...(l.idioms ?? []).map((id) => IDIOM[id]), ...(l.english ?? []).map((id) => ENGLISH_IDIOM[id])], r).slice(0, 2)
+  if (!l.signs.length) say.forEach((x) => out.push({ kind: 'perform', sentence: { id: x.id, signs: x.signs, en: x.en, not: x.not, faces: x.faces } }))
   // End from memory.
   shuffle(l.signs, r).slice(0, 2).forEach((id) => out.push({ kind: 'sign', sign: id, recall: true }))
   return out

@@ -1,6 +1,6 @@
 # What is wrong with ASL Studio
 
-A blunt review of our own app, written on 24 December 2026 against version 1. Each point says what we did about it. The worst problems are first, and the worst one is still open.
+A blunt review of our own app, written on 24 December 2026 against version 1 and updated for version 3. Each point says what we did about it. The worst problems are first, and the worst one is still open.
 
 ## Still broken
 
@@ -24,19 +24,19 @@ A blunt review of our own app, written on 24 December 2026 against version 1. Ea
 ## Was bad, now better
 
 **7. You could not see yourself.** The app said "sign it back", then hid your own picture in 6 out of 10 exercises. You only appeared when you were being judged.
-*Now:* with the camera on you are next to the signer in every kind of exercise except grammar notes and the word-order puzzle. New signs start side by side: copy it three times, with nothing marked wrong. After an attempt you can watch your replay beside the signer.
+*Now:* with the camera on you are next to the signer in every kind of exercise except grammar notes and the word-order puzzle. New signs start with the signer showing you twice, then signing with you, then watching you, with nothing marked wrong. After an attempt you can watch your replay beside the signer.
 
 We did not make the mirror permanent on purpose. Fluent signers do not watch their own hands, and a mirror you lean on becomes a crutch. "From memory" exercises let you hide your picture and go by feel, and one tap hides the mirror everywhere.
 
 **8. It was a quiz with hands attached.** Learners knew 128 words and could not hold a ten-second conversation.
-*Now:* 202 words, and a Talk tab with ten conversations, a phrasebook to show to people, and a signer that spells any name you type. *Still thin:* 202 words is a holiday phrasebook, not a language.
+*Now:* 269 words, and a Talk tab with thirteen conversations, six very short stories, idioms, a phrasebook to show to people, and a signer that spells any name you type. *Still thin:* 269 words is a holiday phrasebook, not a language.
 
 **9. It was built for one person: a 30-year-old with a laptop.** Children got paragraphs. Older people got small text and a 60-second clock.
 *Now:* four age modes, each with five characters of their own.
 
 | | Kids | Teens | Adults | Seniors |
 | --- | --- | --- | --- | --- |
-| Path | 29 short lessons, animals early | Full course | Full course | Full course |
+| Path | 41 short lessons, animals early | Full course | Full course | Full course |
 | Signer speed | 80% | 100% | 100% | 70% |
 | Coach | Lenient | Standard | Standard | Lenient |
 | Games | Animal Parade, no clock | Daily Five, timed games | Daily Five, timed games | Hand warm-up, no clock |
@@ -46,6 +46,17 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 
 **11. The coach took any hand passing the chest for PLEASE.** It accepted 53 other signs as PLEASE.
 *Now:* it checks that the hand really goes round, and accepts 9.
+
+**12. Everything looked and felt the same.** Copy, quiz, copy, quiz, and nothing for the ears of people who wanted that.
+*Now:* four more games, stories, idioms, and optional sound. *Still thin:* the new games test recognising signs more than holding a conversation.
+
+## New in version 3, and what worries us about it
+
+- **We added 77 signs before anybody Deaf checked the first 249.** Our own list below said to do that the other way round. More words were what learners asked for, but it makes the review bigger, not smaller.
+- **Idioms are the riskiest thing here.** They are slang, they vary, and tone decides whether TRAIN GONE is a joke or an insult. We kept seven, and each says when to use it.
+- **Sound can become a crutch.** Somebody who always hears the word may stop reading the hands. That is why it starts switched off and never speaks before you answer.
+- **The voice depends on your device.** Some computers have no offline voice at all, and then you only get tones.
+- **Coach accuracy on the new signs is lower** than on the old ones: 60% of fluent signers' clips, against 71%.
 
 ## Smaller complaints
 
@@ -58,7 +69,7 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 
 ## What to do next, in order
 
-1. Pay or partner with Deaf teachers to review all 249 signs.
+1. Pay or partner with Deaf teachers to review all 326 signs.
 2. Watch ten real people use it, including two children and two people over 70.
 3. Put video of real signers in the lessons.
 4. Test two-handed signs on recordings made with both hands free, such as [ASL Citizen](https://www.microsoft.com/en-us/research/project/asl-citizen/), after checking its licence.

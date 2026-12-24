@@ -22,17 +22,19 @@ Face is coached but never blocks a sign, because glasses, beards and dim rooms c
 | 21 still letters, one signer, best guess | 86.8% right |
 | Weakest letters | M 61%, D 65%, N 75%, F 75%, H 78% |
 | A wrong handshape scored as good enough, in the same photos | 0.6% for digits, 6% for letters |
-| Every sign against every other sign (249 signs), simulated with tracker noise | 4.1% wrongly accepted for teens and adults, 5.5% for kids and seniors |
+| Every sign against every other sign (326 signs), simulated with tracker noise | 3.9% wrongly accepted for teens and adults |
 
 ### Real signers
 
-We ran the coach on phone recordings from [PopSign ASL v1.0](https://signdata.cc.gatech.edu/), made by Georgia Tech and the Deaf Professional Arts Network (CC BY 4.0). We share 87 words with it. The settings were tuned on one group of signers and then checked on eight others, who were kept back.
+We ran the coach on phone recordings from [PopSign ASL v1.0](https://signdata.cc.gatech.edu/), made by Georgia Tech and the Deaf Professional Arts Network (CC BY 4.0). The first 249 signs share 87 words with it. The settings were tuned on one group of signers and then checked on eight others, who were kept back.
 
 | Held-back signers, one try each | Before | Now | Now, kids and seniors |
 | --- | --- | --- | --- |
 | Correct one-handed signs accepted (120 clips) | 35% | 71% | 79% |
-| A different sign wrongly accepted | 1.0% | 4.3% | 6.0% |
+| A different sign wrongly accepted | 1.0% | 4.1% | 6.1% |
 | Two-handed signs made with one hand, in one-hand mode (30 clips) | not possible | 53% | 60% |
+
+The signs added later were compared with three recordings each while we wrote them, so this is **not** an independent test: 74 of 124 clips were accepted (60%), or 82 (66%) with the kids' and seniors' settings. CUTE, ZEBRA and LION do worst. Almost half of the new signs, including the numbers from 11 to 20 and all four idiom signs, had no recording to compare with.
 
 What was wrong before:
 

@@ -19,6 +19,10 @@ export interface Profile {
   camera: 'on' | 'off' | 'ask'
   /** The learner's own picture beside quizzes. */
   mirror: 'small' | 'big' | 'hidden'
+  /** Spoken words, or words and tones. Off unless the learner wants it. */
+  sound: 'off' | 'words' | 'all'
+  /** Read the coach's hints out loud. */
+  hints: boolean
   speed: number
   /** For signing "my name is". Stays in this browser like everything else. */
   name: string
@@ -43,7 +47,7 @@ export const useMode = () => MODES[useProfile().age]
 
 const KEY = 'asl-studio'
 const fresh = (): Profile => ({
-  v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', speed: 1, name: '', signer: 'mix', goal: 30,
+  v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', sound: 'off', hints: false, speed: 1, name: '', signer: 'mix', goal: 30,
   xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {},
 })
 

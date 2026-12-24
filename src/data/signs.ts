@@ -83,6 +83,24 @@ sign('num_10', '10', [
 ], 'Thumbs up, then shake it side to side with a twist of the wrist.', { motion: { repeat: 2, beat: 0.14 } })
 list[list.length - 1].gloss = '10'
 
+const teen = (n: number, from: string, to: string, how: string, palm = 'in') => {
+  sign(`num_${n}`, String(n), [
+    K(from, 'front', 'palm', palm, n > 15 && n < 20 ? 'out+up*0.2' : 'up'),
+    K(to, 'front', 'palm', n > 15 ? 'out' : palm, 'up'),
+  ], how, { motion: n > 15 ? { beat: 0.3 } : { repeat: 1, beat: 0.17 } })
+  list[list.length - 1].gloss = String(n)
+}
+teen(11, 'S', '1', 'Palm facing you, flick your index finger up off your thumb, twice.')
+teen(12, 'S', 'V', 'Palm facing you, flick two fingers up, twice.')
+teen(13, 'H', 'bentH', 'Thumb out, two fingers up. Fold the two fingers towards you, twice.')
+teen(14, 'B', 'bent', 'Four fingers up, thumb tucked in. Fold the fingers towards you, twice.')
+teen(15, '5', 'bent5', 'Open hand, thumb out. Fold the fingers towards you, twice.')
+teen(16, 'thumb', 'W', 'Start with the thumb of 10, twist into a 6.', 'contra')
+teen(17, 'thumb', '7', 'Start with the thumb of 10, twist into a 7.', 'contra')
+teen(18, 'thumb', '8', 'Start with the thumb of 10, twist into an 8.', 'contra')
+teen(19, 'thumb', 'F', 'Start with the thumb of 10, twist into a 9.', 'contra')
+teen(20, 'L', 'babyO', 'Thumb and index finger out like an L. Snap them shut, twice.', 'out')
+
 // ---------------------------------------------------------------- greetings
 topic = 'greetings'
 sign('hello', 'hello, hi', [
@@ -985,6 +1003,292 @@ sign('cl_two_legs', 'somebody jumps', [
   K('V', 'other:palm', 'middle', 'in', 'down', [0, 0.12, 0]),
   K('V', 'other:palm', 'middle', 'in', 'down', [0, 0.004, 0]),
 ], 'Two fingers are legs standing on your palm. Bend them and jump.', { other: [K('flat', 'center', 'palm', 'up', 'out+contra*0.6', [0.0, -0.07, 0])], motion: { beat: 0.26 } })
+
+// ---------------------------------------------------------------- more animals
+topic = 'wild'
+sign('animal', 'animal', [
+  K('bent', 'sideChest', 'tips', 'in', 'contra+up*0.5', [0.02, 0, 0.01]),
+  K('bent', 'sideChest', 'tips', 'in+ipsi*0.5', 'contra+out*0.7', [0.02, 0, 0.01]),
+], 'Keep your fingertips on your chest and rock both hands towards each other, twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.24 }, hook: 'A chest breathing in and out.' })
+sign('lion', 'lion', [
+  K('claw', 'forehead', 'palm', 'down+in*0.4', 'in+up*0.5', [-0.01, 0.05, 0.045]),
+  K('claw', 'crown', 'palm', 'down', 'in+up*0.1', [-0.01, 0.045, -0.05]),
+], 'Clawed hand above your forehead, comb it back over your head.', { motion: { beat: 0.6 }, hook: 'A big shaggy mane.' })
+sign('tiger', 'tiger', [
+  K('claw', 'cheek', 'tips', 'in', 'contra+up*0.7', [0.025, 0.0, 0.03]),
+  K('claw', 'cheek', 'tips', 'in', 'contra+up*0.7', [-0.045, 0.0, 0.02]),
+], 'Clawed fingertips at your cheeks. Pull both hands outward, twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.26 }, face: { brow: -0.4 }, hook: 'Stripes on a face.' })
+sign('zebra', 'zebra', [
+  K('4', 'chest', 'tips', 'in', 'contra', [-0.0, 0.03, 0.02]),
+  K('4', 'sideChest', 'tips', 'in', 'contra', [-0.05, 0.02, 0.02]),
+  K('4', 'belly', 'tips', 'in', 'contra', [-0.0, 0.05, 0.02]),
+  K('4', 'belly', 'tips', 'in', 'contra', [-0.12, 0.05, 0.02]),
+], 'Draw stripes across your chest with spread fingers, then again lower down.', { other: 'mirror', motion: { beat: 0.34 }, hook: 'Stripes all over.' })
+sign('giraffe', 'giraffe', [
+  K('C', 'neck', 'palm', 'in', 'contra+up*0.3', [-0.01, 0.0, 0.045]),
+  K('C', 'forehead', 'palm', 'in', 'contra+up*0.3', [-0.02, 0.02, 0.14]),
+], 'Hold your neck with a C-hand, then slide it up and forward.', { motion: { beat: 0.7 }, hook: 'A very long neck.' })
+sign('wolf', 'wolf', [
+  K('claw', 'nose', 'tips', 'in', 'up*0.8+in', [0, -0.02, 0.03]),
+  K('flatO', 'nose', 'tips', 'in', 'up*0.8+in', [0, -0.03, 0.12]),
+], 'Open fingers around your nose, pull them forward and close.', { motion: { beat: 0.45 }, hook: 'A long snout.' })
+sign('frog', 'frog', [
+  K('S', 'chin', 'back', 'down', 'contra+out*0.2', [-0.01, -0.03, -0.01]),
+  K('V', 'chin', 'back', 'down', 'contra+out*0.2', [-0.01, -0.03, -0.01]),
+], 'Fist under your chin. Flick two fingers out, twice.', { motion: { repeat: 1, beat: 0.2 }, hook: 'Two legs springing.' })
+sign('owl', 'owl', [
+  K('O', 'eye', 'palm', 'contra+out*0.5', 'up', [-0.01, 0.0, 0.05]),
+  K('O', 'eye', 'palm', 'contra+in*0.5', 'up', [-0.01, 0.0, 0.05]),
+], 'Look through two O-hands and twist them, twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.22 }, face: { open: 0.3 }, hook: 'Big round eyes. Hoo?' })
+sign('bee', 'bee', [
+  K('F', 'cheek', 'index', 'in+contra*0.4', 'up+contra*0.5', [0, 0, 0.006]),
+  K('flat', 'cheek', 'tips', 'in+contra*0.4', 'up+contra*0.5', [-0.005, 0.0, 0.02]),
+  K('flat', 'cheek', 'tips', 'out+contra*0.4', 'up+ipsi*0.2', [-0.06, -0.01, 0.08]),
+], 'Touch your cheek with an F-hand, then brush it away with a flat hand.', { motion: { beat: 0.28 }, hook: 'It stung you. Shoo!' })
+sign('bug', 'bug, insect', [
+  K('3', 'nose', 'thumb', 'contra', 'up+out*0.3', [0, 0, 0.006]),
+  K('bent3', 'nose', 'thumb', 'contra', 'up+out*0.3', [0, 0, 0.006]),
+], 'Thumb on your nose. Bend two fingers, twice.', { motion: { repeat: 1, beat: 0.18 }, hook: 'Twitching feelers.' })
+
+// ---------------------------------------------------------------- things
+topic = 'things'
+sign('airplane', 'airplane, plane', [
+  K('ILY', 'front', 'palm', 'down+out*0.2', 'out+contra*0.4+up*0.2', [0.0, 0.2, -0.05]),
+  K('ILY', 'front', 'palm', 'down+out*0.2', 'out+contra*0.4+up*0.2', [0.0, 0.21, 0.01]),
+], 'I-love-you hand, palm down, beside your head. Push it forward a little, twice.', { motion: { repeat: 1, beat: 0.2 }, hook: 'Wings and a nose.' })
+sign('boat', 'boat', [
+  K('flat', 'center', 'edge', 'up+contra*0.7', 'out+contra*0.2', [-0.01, -0.04, -0.03]),
+  K('flat', 'center', 'edge', 'up+contra*0.7', 'out+contra*0.2', [-0.01, -0.03, 0.05]),
+], 'Cup your two hands into a hull and bob them forward, twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.32, arc: [0, 0.03, 0] }, hook: 'A little boat riding the waves.' })
+sign('train', 'train', [
+  K('U', 'other:middle', 'middle', 'down', 'out+contra*0.8', [0.025, 0.022, 0.025]),
+  K('U', 'other:middle', 'middle', 'down', 'out+contra*0.8', [0.06, 0.022, -0.02]),
+], 'Lay two fingers across two fingers and slide them back and forth.', { other: [K('U', 'center', 'middle', 'down', 'out+contra*0.8', [0, -0.03, 0])], motion: { repeat: 1, beat: 0.22 }, hook: 'Wheels running along the track.' })
+sign('gift', 'gift, present', [
+  K('X', 'front', 'palm', 'contra', 'up+out*0.3', [0.05, 0.03, -0.05]),
+  K('X', 'front', 'palm', 'contra+down*0.3', 'out+up*0.5', [0.05, 0.02, 0.05]),
+], 'Two hooked index fingers tip forward together.', { other: 'mirror', motion: { arc: [0, 0.03, 0], beat: 0.4 }, face: { mouth: 0.6 }, hook: 'Handing over something with a ribbon.' })
+sign('toy', 'toy', [
+  K('T', 'front', 'palm', 'in', 'up', [0.02, 0.03, 0]),
+  K('T', 'front', 'palm', 'contra', 'up', [0.02, 0.03, 0]),
+], 'Shake two T-hands by twisting your wrists.', { other: 'mirror', motion: { repeat: 2, beat: 0.14 }, face: { mouth: 0.7 }, hook: 'PLAY, with the letter T.' })
+sign('hat', 'hat', tap(K('flat', 'crown', 'palm', 'contra+down*0.9', 'up+contra*0.9', [-0.065, -0.055, 0]), [-0.045, 0.02, 0]),
+  'Pat the side of your head up near the top, twice.', { motion: twice, hook: 'It is on your head.' })
+sign('movie', 'movie, film', [
+  K('5', 'other:palm', 'heel', 'out', 'up+contra*0.35', [0, -0.01, -0.02]),
+  K('5', 'other:palm', 'heel', 'out', 'up+ipsi*0.35', [0, -0.01, -0.02]),
+], 'Rest the heel of an open hand on your other palm and wave it side to side.', { other: [K('flat', 'center', 'palm', 'in', 'contra+up*0.2', [0.0, -0.02, 0.02])], motion: { repeat: 1, beat: 0.18 }, hook: 'Light flickering on a screen.' })
+sign('chocolate', 'chocolate', [K('C', 'other:back', 'thumb', 'contra+down*0.5', 'out+contra*0.6', [0, 0.02, 0])],
+  'Circle a C-hand on the back of your other hand.', { other: [K('flat', 'center', 'palm', 'down', 'contra+out*0.4', [0.02, -0.05, 0])], motion: { circle: { plane: 'floor', r: 0.03, turns: 2 } }, face: { mouth: 0.6 }, hook: 'Stirring a pot of melted chocolate.' })
+sign('orange', 'orange', [
+  K('C', 'mouth', 'palm', 'contra', 'out+up*0.7', [-0.03, -0.02, 0.04]),
+  K('S', 'mouth', 'palm', 'contra', 'out+up*0.7', [-0.03, -0.02, 0.04]),
+], 'Squeeze your hand at your mouth, twice. The fruit and the color are the same sign.', { motion: { repeat: 1, beat: 0.2 }, hook: 'Squeezing juice into your mouth.' })
+sign('sun', 'sun', [
+  K('flatO', 'temple', 'palm', 'contra+down*0.7+in*0.3', 'contra+up*0.3', [-0.14, 0.08, 0.08]),
+  K('5', 'temple', 'palm', 'contra+down*0.7+in*0.3', 'contra+up*0.3', [-0.11, 0.055, 0.07]),
+], 'Bunched hand up beside your head, then open it towards you.', { motion: { beat: 0.4 }, hook: 'Sunbeams falling on your face.' })
+sign('moon', 'moon', [
+  K('babyC', 'temple', 'thumb', 'contra', 'up+contra*0.2', [-0.012, -0.02, 0.01]),
+  K('babyC', 'temple', 'thumb', 'contra', 'up+contra*0.2', [-0.08, 0.05, 0.08]),
+], 'Hold a small crescent beside your eye, then lift it to the sky.', { motion: { beat: 0.5 }, face: { tilt: -5 }, hook: 'A crescent moon.' })
+sign('party', 'party', [
+  K('K', 'front', 'palm', 'down+out*0.3', 'out+up*0.2', [-0.02, 0.02, 0]),
+  K('K', 'front', 'palm', 'down+out*0.3', 'out+up*0.2', [0.06, 0.02, 0]),
+], 'Two P-hands swing side to side together.', { other: [
+  K('K', 'front', 'palm', 'down+out*0.3', 'out+up*0.2', [0.06, 0.02, 0]),
+  K('K', 'front', 'palm', 'down+out*0.3', 'out+up*0.2', [-0.02, 0.02, 0]),
+], motion: { repeat: 1, beat: 0.24 }, face: { mouth: 1 }, hook: 'Hands that want to dance.' })
+
+// ---------------------------------------------------------------- more doing
+topic = 'doing'
+sign('look', 'look, watch', [
+  K('V', 'eye', 'palm', 'down+out*0.2', 'out+contra*0.2', [-0.04, -0.03, 0.02]),
+  K('V', 'eye', 'palm', 'down+out*0.2', 'out+contra*0.2', [-0.05, -0.05, 0.13]),
+], 'Aim two fingertips forward from your eyes, palm down.', { motion: { beat: 0.34 }, hook: 'Your gaze going out. SEE keeps the fingers up.' })
+sign('find', 'find', [
+  K('5', 'front', 'palm', 'down', 'out', [0.04, -0.05, 0]),
+  K('F', 'front', 'palm', 'out+down*0.4', 'up+out*0.5', [0.04, 0.1, 0]),
+], 'Open hand, palm down. Pinch and lift.', { motion: { beat: 0.4 }, hook: 'Picking something out of the grass.' })
+sign('open', 'open', [
+  K('B', 'center', 'palm', 'out', 'up', [-0.045, 0.03, 0]),
+  K('B', 'center', 'palm', 'contra', 'up', [-0.13, 0.03, -0.04]),
+], 'Flat hands side by side, palms out. Swing them apart.', { other: 'mirror', motion: { beat: 0.36 }, hook: 'Double doors.' })
+sign('close', 'close, shut', [
+  K('B', 'center', 'palm', 'contra', 'up', [-0.13, 0.03, -0.04]),
+  K('B', 'center', 'palm', 'out', 'up', [-0.045, 0.03, 0]),
+], 'Palms facing each other. Swing your hands together.', { other: 'mirror', motion: { beat: 0.36 }, hook: 'OPEN, run backwards.' })
+sign('make', 'make', [
+  K('S', 'other:side', 'edge', 'contra+in*0.4', 'out+contra*0.3', [0, 0.012, 0]),
+  K('S', 'other:side', 'edge', 'in+up*0.2', 'contra+out*0.3', [0, 0.014, 0]),
+], 'One fist on top of the other. Twist them, twice.', { other: [
+  K('S', 'center', 'palm', 'contra+in*0.4', 'out+contra*0.3', [0.0, -0.05, 0]),
+  K('S', 'center', 'palm', 'in+up*0.2', 'contra+out*0.3', [0.0, -0.05, 0]),
+], motion: { repeat: 1, beat: 0.24 }, hook: 'Screwing two parts together.' })
+sign('cut', 'cut (with scissors)', [
+  K('V', 'front', 'palm', 'contra+in*0.3', 'contra+out*0.8', [0.0, 0.04, 0]),
+  K('U', 'front', 'palm', 'contra+in*0.3', 'contra+out*0.8', [0.05, 0.04, 0]),
+], 'Snip with two fingers as your hand moves across.', { motion: { repeat: 1, beat: 0.2 }, hook: 'Your fingers are the scissors.' })
+sign('stay', 'stay', [
+  K('Y', 'front', 'palm', 'down', 'out', [0.02, 0.06, 0]),
+  K('Y', 'front', 'palm', 'down', 'out', [0.02, -0.03, 0.03]),
+], 'Y-hand, palm down, press it down and stop.', { motion: { beat: 0.34 }, hook: 'Right there. Do not move.' })
+sign('hide', 'hide', [
+  K('A', 'mouth', 'thumb', 'contra', 'up+in*0.1', [0, 0, 0.004]),
+  K('A', 'center', 'palm', 'contra', 'out+contra*0.3', [-0.01, -0.04, 0.0]),
+], 'Thumb on your lips, then slip that hand under your other palm.', { other: [K('bent', 'center', 'palm', 'down+in*0.2', 'contra+out*0.3', [0.02, 0.035, 0.0])], motion: { beat: 0.5 }, hook: 'A secret tucked away.' })
+sign('touch', 'touch', tap(K('feel', 'other:back', 'middle', 'down', 'contra+out*0.5', [0, 0.008, 0]), [0, 0.06, 0]),
+  'Touch the back of your other hand with your middle fingertip.', { other: [K('S', 'center', 'palm', 'down', 'contra+out*0.4', [0.02, -0.05, 0])], motion: { beat: 0.3 }, hook: 'It is a touch.' })
+sign('dream', 'dream', [
+  K('1', 'temple', 'index', 'in+contra*0.4', 'up+contra*0.6', [0.012, 0.01, 0.014]),
+  K('X', 'temple', 'index', 'in+contra*0.4', 'up+contra*0.5', [-0.05, 0.03, 0.03]),
+  K('1', 'temple', 'index', 'in+contra*0.4', 'up+contra*0.4', [-0.085, 0.07, 0.04]),
+  K('X', 'temple', 'index', 'in+contra*0.4', 'up+contra*0.4', [-0.13, 0.06, 0.05]),
+], 'Start at your temple and float up and away, bending your finger as you go.', { motion: { beat: 0.26 }, face: { eyes: 0.5, tilt: -4 }, hook: 'A thought drifting off.' })
+sign('wake', 'wake up', [
+  K('babyO', 'eye', 'index', 'contra', 'up+contra*0.3', [-0.05, -0.005, 0.0]),
+  K('L', 'eye', 'thumb', 'contra', 'up', [-0.055, -0.015, 0.0]),
+], 'Pinched fingers beside your eyes, then open them wide.', { other: 'mirror', motion: { beat: 0.3 }, face: { brow: 0.7, open: 0.2 }, hook: 'Eyelids popping open. Make it bigger, with a shocked face, and it means SURPRISE.' })
+
+// ---------------------------------------------------------------- how it is
+topic = 'more'
+sign('better', 'better', [
+  K('flat', 'chin', 'tips', 'in', 'contra+up*0.5', [0.03, 0.01, 0.01]),
+  K('thumb', 'temple', 'palm', 'in', 'contra+up*0.2', [-0.11, -0.05, 0.05]),
+], 'Fingertips at your chin, then pull out to a thumbs-up beside your head.', { motion: { beat: 0.42 }, face: { mouth: 0.6 }, hook: 'GOOD, going up.' })
+sign('easy', 'easy, simple', [
+  K('bent', 'other:tips', 'tips', 'up+in*0.6', 'contra+up*0.3', [0.0, -0.05, 0.025]),
+  K('bent', 'other:tips', 'tips', 'up+in*0.6', 'contra+up*0.3', [0.0, 0.03, 0.025]),
+], 'Brush your fingertips up the backs of your other fingers, twice. Only one hand moves.', { other: [K('bent', 'center', 'palm', 'up+in*0.6', 'contra+up*0.2', [0.0, 0, -0.02])], motion: { repeat: 1, beat: 0.2 }, face: { mouth: 0.4 }, hook: 'Barely any effort. Brush once only and it means ALMOST.' })
+sign('first', 'first', tap(K('1', 'other:thumb', 'index', 'in+contra*0.2', 'contra+up*0.1', [0.0, 0.0, 0.01]), [-0.06, 0.02, 0.02]),
+  'Strike the tip of your other thumb with your index finger.', { other: [K('thumb', 'center', 'palm', 'in+contra*0.3', 'contra+out*0.3', [0.02, 0, 0])], motion: { beat: 0.28 }, hook: 'The thumb is number one.' })
+sign('many', 'many, a lot', [
+  K('S', 'front', 'palm', 'up', 'out', [0.03, -0.03, 0]),
+  K('5', 'front', 'palm', 'up', 'out', [0.03, 0.03, 0.02]),
+], 'Two fists, palms up, spring open twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.2 }, face: { brow: 0.4 }, hook: 'More than your hands can hold.' })
+sign('old', 'old', [
+  K('S', 'chin', 'side', 'contra', 'out+up*0.4', [0, -0.03, -0.01]),
+  K('S', 'chin', 'side', 'contra', 'out+up*0.4', [0, -0.12, 0.03]),
+], 'Grab a beard at your chin and pull it down.', { motion: { beat: 0.5 }, hook: 'A long grey beard.' })
+sign('cute', 'cute', [
+  K('U', 'chin', 'middle', 'in', 'up+contra*0.2', [0, 0.0, 0.008]),
+  K('N', 'chin', 'back', 'in', 'up+contra*0.2', [-0.01, -0.07, 0.05]),
+], 'Brush two fingertips down off your chin, twice.', { motion: { repeat: 1, beat: 0.22 }, face: { mouth: 0.8 }, hook: 'FUNNY moved down to the chin.' })
+sign('dirty', 'dirty', [K('5', 'chin', 'back', 'down', 'contra+out*0.2', [-0.01, -0.03, -0.01])],
+  'Open hand under your chin, palm down. Wiggle your fingers.', { motion: { wiggle: true, repeat: 1, beat: 0.4 }, face: { mouth: -0.5 }, hook: 'Crumbs dripping off your chin.' })
+sign('quiet', 'quiet, calm', [
+  K('B', 'mouth', 'side', 'contra', 'up+contra*0.35', [0.0, -0.025, 0.045]),
+  K('flat', 'front', 'palm', 'down+out*0.4', 'out+contra*0.3', [0.02, -0.03, 0]),
+], 'Cross your hands at your lips, then lower them and let them drift apart.', { other: [
+  K('B', 'mouth', 'side', 'contra', 'up+contra*0.35', [0.0, -0.025, 0.018]),
+  K('flat', 'front', 'palm', 'down+out*0.4', 'out+contra*0.3', [0.02, -0.03, 0]),
+], motion: { beat: 0.6 }, face: { eyes: 0.3 }, hook: 'Shh, then everything settles.' })
+sign('brown', 'brown', [
+  K('B', 'cheek', 'side', 'out+contra*0.3', 'up', [-0.025, 0.03, 0]),
+  K('B', 'cheek', 'side', 'out+contra*0.3', 'up', [-0.025, -0.035, 0]),
+], 'Slide the side of a B-hand down your cheek, twice.', { motion: { repeat: 1, beat: 0.24 }, hook: 'B for brown, on your skin.' })
+sign('busy', 'busy, business', [
+  K('B', 'other:wrist', 'wrist', 'out', 'up+contra*0.45', [0.015, 0.05, 0]),
+  K('B', 'other:wrist', 'wrist', 'out', 'up+ipsi*0.1', [-0.015, 0.05, 0]),
+], 'Brush the wrist of a B-hand back and forth on your other wrist.', { other: [K('S', 'center', 'palm', 'down', 'contra+out*0.3', [0.02, -0.06, 0])], motion: { repeat: 1, beat: 0.2 }, hook: 'Papers flying across a desk. Many people simply spell B-U-S-Y.' })
+sign('important', 'important', [
+  K('F', 'center', 'index', 'contra+up*0.5', 'out+up*0.2', [-0.02, -0.09, 0]),
+  K('F', 'center', 'index', 'contra', 'out+up*0.5', [-0.12, 0.0, 0]),
+  K('F', 'center', 'index', 'contra+down*0.5', 'out+up*0.6', [-0.014, 0.1, 0]),
+], 'Two F-hands circle out and up until they meet.', { other: 'mirror', motion: { beat: 0.36 }, face: { brow: 0.4 }, hook: 'Lifting the best to the top.' })
+sign('proud', 'proud', [
+  K('thumb', 'belly', 'thumb', 'down', 'contra', [0, 0.05, 0.012]),
+  K('thumb', 'chest', 'thumb', 'down', 'contra', [0, 0.05, 0.012]),
+], 'Slide your thumb up the middle of your chest.', { motion: { beat: 0.55 }, face: { mouth: 0.8, tilt: -5 }, hook: 'Your chest swelling.' })
+sign('feel', 'feel', [
+  K('feel', 'chest', 'middle', 'in', 'contra+up*0.3', [0, -0.05, 0.01]),
+  K('feel', 'chest', 'middle', 'in', 'contra+up*0.3', [0, 0.05, 0.015]),
+], 'Brush your middle fingertip up your chest.', { motion: { beat: 0.38 }, hook: 'Something stirring inside.' })
+sign('cry', 'cry', [
+  K('1', 'eye', 'index', 'in', 'up+contra*0.4', [-0.005, -0.03, 0.004]),
+  K('1', 'cheek', 'index', 'in', 'up+contra*0.4', [0.015, -0.02, 0.02]),
+], 'Draw your index fingers down your cheeks, twice.', { other: 'mirror', motion: { repeat: 1, beat: 0.26 }, face: { mouth: -1, brow: -0.2, eyes: 0.4 }, hook: 'Tears running down.' })
+sign('laugh', 'laugh', [
+  K('L', 'mouth', 'index', 'in', 'contra+up*0.7', [-0.03, 0.0, 0.01]),
+  K('G', 'cheek', 'index', 'in', 'contra+up*0.7', [0.0, 0.0, 0.015]),
+], 'Index fingers at the corners of your mouth, flick them up your cheeks, twice.', { other: 'mirror', motion: { repeat: 2, beat: 0.16 }, face: { mouth: 1, open: 0.6 }, hook: 'Pulling a grin wider and wider.' })
+sign('hate', 'hate', [
+  K('8', 'front', 'palm', 'contra+out*0.4', 'out+up*0.7', [0.04, 0.06, -0.03]),
+  K('5', 'front', 'palm', 'contra+out*0.4', 'out+up*0.5', [0.04, 0.06, 0.05]),
+], 'Flick your middle fingers off your thumbs, away from you.', { other: 'mirror', motion: { beat: 0.22 }, face: { mouth: -0.8, brow: -1 }, hook: 'Flicking it out of your sight.' })
+sign('favorite', 'favorite, prefer', tap(K('feel', 'chin', 'middle', 'in', 'up+contra*0.3', [0, 0, 0.006]), [0, 0, 0.045]),
+  'Tap your chin with your middle fingertip, twice.', { motion: twice, face: { mouth: 0.6 }, hook: 'The taste you come back to.' })
+sign('lucky', 'lucky', [
+  K('feel', 'chin', 'middle', 'in', 'up+contra*0.3', [0, 0, 0.006]),
+  K('feel', 'chin', 'palm', 'out+contra*0.3', 'up+contra*0.2', [-0.06, -0.01, 0.13]),
+], 'Middle fingertip on your chin, then turn the hand out.', { motion: { beat: 0.34 }, face: { mouth: 0.8 }, hook: 'Good fortune flowing out.' })
+
+// ---------------------------------------------------------------- glue words
+topic = 'glue'
+sign('because', 'because', [
+  K('1', 'forehead', 'index', 'in', 'contra+up*0.5', [-0.01, 0, 0.008]),
+  K('thumb', 'temple', 'palm', 'in', 'contra+up*0.4', [-0.12, 0.0, 0.05]),
+], 'Index finger at your forehead, then pull out to the side into a thumb-up fist.', { motion: { beat: 0.4 }, hook: 'Drawing the reason out of your head.' })
+sign('if', 'if, suppose', tap(K('I', 'cheek', 'pinky', 'in+contra*0.3', 'up+contra*0.4', [-0.005, 0.03, 0.006]), [-0.03, 0, 0.035]),
+  'Tap your cheek with your pinky, twice.', { motion: twice, face: { brow: 0.9 }, hook: 'Raise your eyebrows: an IF needs them.' })
+sign('idea', 'idea', [
+  K('I', 'temple', 'pinky', 'in+contra*0.4', 'up+contra*0.5', [0.01, 0.0, 0.01]),
+  K('I', 'temple', 'pinky', 'in+contra*0.4', 'up+contra*0.2', [-0.05, 0.09, 0.07]),
+], 'Pinky at your temple, then lift it up and out.', { motion: { beat: 0.34 }, face: { brow: 0.8, mouth: 0.5 }, hook: 'A light bulb going on.' })
+sign('maybe', 'maybe', [
+  K('flat', 'front', 'palm', 'up', 'out', [0.03, 0.03, 0]),
+  K('flat', 'front', 'palm', 'up', 'out', [0.03, -0.05, 0]),
+], 'Palms up. Your hands rise and fall in turns.', { other: 'mirror', motion: { repeat: 1, beat: 0.3, alternate: true }, face: { brow: 0.4, mouth: -0.2 }, hook: 'Weighing it up.' })
+sign('always', 'always', [K('1', 'front', 'palm', 'in+up*0.5', 'up*0.8+out*0.6', [0, 0.04, 0])],
+  'Point up, palm towards you, and draw circles.', { motion: { circle: { plane: 'floor', r: 0.05, turns: 2 } }, hook: 'Round and round without end.' })
+sign('sometimes', 'sometimes', [
+  K('1', 'other:palm', 'index', 'in+down*0.3', 'contra+down*0.3', [0, 0, -0.012]),
+  K('1', 'other:palm', 'index', 'in+contra*0.3', 'up+contra*0.5', [-0.03, 0.09, -0.05]),
+], 'Touch your palm with your index finger and lift it away, twice, slowly.', { other: [K('flat', 'center', 'palm', 'in+up*0.4', 'contra+out*0.3', [0.03, -0.04, 0.02])], motion: { repeat: 1, beat: 0.36 }, hook: 'Once... and then once more.' })
+sign('never', 'never', [
+  K('flat', 'front', 'palm', 'contra', 'up+out*0.4', [-0.02, 0.2, 0]),
+  K('flat', 'front', 'palm', 'contra+down*0.3', 'out+up*0.5', [0.06, 0.12, 0.02]),
+  K('flat', 'front', 'palm', 'contra', 'out', [-0.03, -0.04, 0.02]),
+], 'Slice down through the air in a curve, like a question mark.', { motion: { beat: 0.28 }, face: { mouth: -0.4, brow: -0.4, head: 'shake' }, hook: 'Cut that off.' })
+sign('another', 'another, other', [
+  K('thumb', 'front', 'palm', 'down+in*0.2', 'contra+out*0.4', [0.04, 0.02, 0]),
+  K('thumb', 'front', 'palm', 'contra+up*0.3', 'out+contra*0.2', [-0.05, 0.03, 0]),
+], 'Thumb pointing in, then turn it up and out to the side.', { motion: { arc: [0, 0.03, 0], beat: 0.36 }, hook: 'Not this one. That one.' })
+sign('true', 'true, really', [
+  K('1', 'mouth', 'index', 'contra', 'up+out*0.1', [0, 0.02, 0.012]),
+  K('1', 'mouth', 'index', 'contra', 'up*0.7+out', [0, 0.0, 0.17]),
+], 'Index finger upright at your lips, then move it straight forward.', { motion: { beat: 0.32 }, face: { head: 'nod' }, hook: 'Straight from your lips.' })
+sign('promise', 'promise', [
+  K('1', 'mouth', 'index', 'contra', 'up+contra*0.2', [0, 0.01, 0.012]),
+  K('flat', 'other:side', 'palm', 'down', 'contra+out*0.5', [0, 0.014, 0]),
+], 'Finger at your lips, then lay a flat hand on your other fist.', { other: [K('S', 'center', 'palm', 'contra+in*0.5', 'out+contra*0.4', [0.02, -0.06, 0])], motion: { beat: 0.48 }, hook: 'Your word, sealed.' })
+sign('secret', 'secret, private', tap(K('A', 'mouth', 'thumb', 'contra', 'up+in*0.1', [0, 0, 0.005]), [0, 0, 0.045]),
+  'Tap your lips with your thumb, twice.', { motion: twice, face: { eyes: 0.2 }, hook: 'Lips locked.' })
+sign('patient', 'patient, patience', [
+  K('A', 'mouth', 'thumb', 'contra', 'up+in*0.1', [0, -0.012, 0.005]),
+  K('A', 'chin', 'thumb', 'contra', 'up+in*0.1', [0, -0.03, 0.012]),
+], 'Draw your thumb down over your lips and chin.', { motion: { beat: 0.55 }, face: { eyes: 0.4 }, hook: 'Keeping your mouth shut and waiting.' })
+
+// ---------------------------------------------------------------- idioms
+topic = 'idioms'
+sign('train_gone', 'you missed it', [
+  K('U', 'other:middle', 'middle', 'down', 'out+contra*0.8', [0.025, 0.022, 0.025]),
+  K('U', 'other:middle', 'middle', 'down', 'out+contra*0.8', [0.06, 0.022, -0.02]),
+  K('U', 'other:middle', 'middle', 'down', 'out+contra*0.8', [0.025, 0.026, 0.05]),
+  K('babyO', 'center', 'index', 'down+contra*0.4', 'out+contra*0.8', [0.17, 0.06, 0.12]),
+], 'Sign TRAIN, then let that hand shoot off and shrink into the distance.', { other: [K('U', 'center', 'middle', 'down', 'out+contra*0.8', [0, -0.03, 0])], motion: { beat: 0.24 }, face: { mouth: -0.2, brow: 0.2 }, hook: 'The train left without you.' })
+sign('kiss_fist', 'love it, adore it', [
+  K('S', 'mouth', 'back', 'out', 'contra+up*0.6', [0.0, -0.01, 0.006]),
+  K('S', 'mouth', 'back', 'out', 'contra+up*0.6', [-0.05, -0.03, 0.12]),
+], 'Kiss the back of your fist, then pull it away with feeling.', { motion: { beat: 0.38 }, face: { mouth: 0.5, eyes: 0.6 }, hook: 'For tacos, a song, a TV show. For people, use LOVE.' })
+sign('pah', 'finally, at last', [
+  K('1', 'beside', 'palm', 'in', 'up', [0.05, 0.12, 0]),
+  K('1', 'beside', 'palm', 'out', 'up+ipsi*0.1', [0.03, 0.14, 0.02]),
+], 'Two index fingers up beside your head, palms in. Twist them out and open your mouth: “pah!”', { other: 'mirror', motion: { beat: 0.24 }, face: { open: 0.8, brow: 0.7, mouth: 0.4 }, hook: 'Ta-da!' })
+sign('oh_i_see', 'oh, I see', [
+  K('Y', 'front', 'palm', 'down', 'out+contra*0.3+up*0.3', [0.02, 0.05, 0]),
+  K('Y', 'front', 'palm', 'down', 'out+contra*0.3', [0.02, 0.0, 0]),
+], 'Bob a Y-hand up and down, palm down, and nod.', { motion: { repeat: 2, beat: 0.2 }, face: { head: 'nod', open: 0.2, brow: 0.3 }, hook: 'Shows that you are listening and following along.' })
 
 export const SIGN_LIST = list
 export const SIGNS: Record<string, Sign> = Object.fromEntries(list.map((s) => [s.id, s]))

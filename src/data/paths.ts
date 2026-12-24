@@ -27,16 +27,22 @@ export const KIDS: Unit[] = [
     ['Happy and sad', 'happy sad angry'], ['Not so good', 'scared tired hurt', ['kid_tired']], ['Funny', 'funny excited fine'],
   ]),
   kid('colors', 'Colors', 'Shake a rainbow.', 'sky', [
-    ['Red, blue, yellow', 'red blue yellow'], ['Green, black, white', 'green black white', ['kid_cat']],
+    ['Red, blue, yellow', 'red blue yellow'], ['Green, black, white', 'green black white', ['kid_cat']], ['Orange and brown', 'orange brown chocolate'],
   ]),
   kid('play', 'Play outside', 'Games, rain and stars.', 'leaf', [
-    ['Let us play', 'play game dance', ['kid_play']], ['Weather', 'rain snow wind'], ['Look up', 'star tree flower'],
+    ['Let us play', 'play game dance', ['kid_play']], ['Weather', 'rain snow wind'], ['Look up', 'star tree flower'], ['Sun and moon', 'sun moon look', ['kid_look']],
+  ]),
+  kid('safari', 'Safari', 'Roar. Then hop.', 'coral', [
+    ['Big cats', 'lion tiger zebra', ['kid_lion']], ['Tall and wide-eyed', 'giraffe wolf owl'], ['Tiny ones', 'frog bee bug'],
+  ]),
+  kid('party', 'Party', 'Presents, hats and trains.', 'pink', [
+    ['Toys', 'toy hat gift', ['kid_toy']], ['Let us go', 'train airplane boat'], ['Party time', 'party open cute', ['kid_party']], ['Hide and seek', 'hide find close'], ['Laugh and cry', 'laugh cry wake'],
   ]),
   kid('bedtime', 'Bedtime', 'Wash, sleep, good night.', 'turquoise', [
     ['Getting ready', 'wash bathroom help'], ['Clothes', 'clothes shoes'], ['Good night', 'bed sleep night'],
   ]),
   kid('count', 'Count', 'One hand is enough.', 'marigold', [
-    ['1, 2, 3', 'num_1 num_2 num_3'], ['4 and 5', 'num_4 num_5'],
+    ['1, 2, 3', 'num_1 num_2 num_3'], ['4 and 5', 'num_4 num_5'], ['6, 7, 8', 'num_6 num_7 num_8'], ['9 and 10', 'num_9 num_10'],
   ]),
 ]
 

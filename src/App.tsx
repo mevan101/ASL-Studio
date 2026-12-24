@@ -16,6 +16,7 @@ const MirrorPage = lazy(() => import('./screens/Mirror').then((m) => ({ default:
 const Talk = lazy(() => import('./screens/Talk').then((m) => ({ default: m.Talk })))
 const SceneRoute = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SceneRoute })))
 const SayPage = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SayPage })))
+const IdiomPage = lazy(() => import('./screens/IdiomPage').then((m) => ({ default: m.IdiomPage })))
 const You = lazy(() => import('./screens/You').then((m) => ({ default: m.You })))
 
 const TABS = [
@@ -55,7 +56,7 @@ export function App() {
   if (page === 'talk' && id) return <Suspense fallback={<Loading />}><SceneRoute key={id} id={id} /></Suspense>
   if (page === 'play' && id) return <Suspense fallback={<Loading />}><Game key={id} id={id} /></Suspense>
 
-  const tab = page === 'mirror' ? 'practice' : page === 'say' ? 'talk' : page
+  const tab = page === 'mirror' ? 'practice' : page === 'say' || page === 'idiom' ? 'talk' : page
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>Skip to content</a>
@@ -76,6 +77,7 @@ export function App() {
             : page === 'dictionary' ? (SIGNS[id] ? <SignPage key={id} id={id} /> : <Dictionary />)
             : page === 'talk' ? <Talk />
             : page === 'say' ? <SayPage key={id} id={id} />
+            : page === 'idiom' ? <IdiomPage key={id} id={id} />
             : page === 'mirror' ? <MirrorPage />
             : page === 'you' ? <You />
             : <Learn />}

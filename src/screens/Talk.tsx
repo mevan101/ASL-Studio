@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Eye, X } from '@phosphor-icons/react'
+import { ArrowLeft, Check, Eye, SpeakerHigh, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { phrase, PHRASES, type Reply, type Scene, SCENES, scenesFor, withName } from '../data/talk'
 import { SIGNS } from '../data/signs'
@@ -8,7 +8,10 @@ import { Me, NoCam } from '../ui/Me'
 import { go } from '../ui/route'
 import { SignCheck } from '../ui/SignCheck'
 import { Cast, SignerView } from '../ui/SignerView'
+import { canSpeak, sayNow, useVoices } from '../ui/sound'
+import { storiesFor } from '../data/stories'
 import { Viewer } from './Exercises'
+import { Idioms } from './IdiomPage'
 
 /** Conversations, phrases to show people, and anything you like spelled out. */
 export function Talk() {
@@ -31,7 +34,23 @@ export function Talk() {
           ))}
         </ul>
       </section>
+      <section>
+        <h2>Stories</h2>
+        <p>Half a minute each. Watch, answer, then sign a line yourself.</p>
+        <ul className="scenes">
+          {storiesFor(age).map((s) => (
+            <li key={s.id} className={`paper-${s.paper}`}>
+              <a className="scene" href={`#/play/story-${s.id}`}>
+                <span className="scene-photo"><SignerView signs={s.lines[s.lines.length - 1].signs.slice(-1)} who={s.who} play="still" label="" /></span>
+                <strong>{s.title}</strong>
+                <span>{s.about}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <TypeIt />
+      {!kids && <Idioms />}
       <section>
         <h2>Phrasebook</h2>
         <p>Open one and hold up your screen. They read the English while you sign it.</p>
@@ -80,12 +99,14 @@ function TypeIt() {
 /** One phrase, large enough to read across a counter. */
 export function SayPage({ id }: { id: string }) {
   const p = phrase(id)
+  useVoices()
   if (!p) return <p className="loading">That phrase does not exist. <a href="#/talk">See all phrases</a></p>
   return (
     <Cast value={1}>
       <div className="sign-page say paper-sky">
         <a className="back" href="#/talk"><ArrowLeft size={20} weight="bold" aria-hidden /> All phrases</a>
         <h1 className="say-text">{p.en}</h1>
+        {canSpeak() && <div className="say-loud"><Button kind="soft" icon={SpeakerHigh} onClick={() => sayNow(p.en)}>Say it out loud</Button></div>}
         <div className="say-signer">
           <Viewer signs={p.signs} faces={p.faces} me />
           <ol className="gloss" aria-label="Signs in order">{p.signs.map((s, i) => <li key={i}><a href={`#/dictionary/${s}`}>{SIGNS[s].gloss}</a></li>)}</ol>

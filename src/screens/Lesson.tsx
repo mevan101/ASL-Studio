@@ -2,6 +2,7 @@ import { ArrowRight, Check, Copy, HandWaving, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Paper } from '../data/course'
 import type { Exercise } from '../data/exercises'
+import { ENGLISH_IDIOM, IDIOM } from '../data/idioms'
 import { said, SIGNS } from '../data/signs'
 import { applause } from '../signer/applause'
 import { addXp, mode, remember } from '../state/store'
@@ -9,9 +10,15 @@ import { buzz, Button, Stars } from '../ui/bits'
 import { go } from '../ui/route'
 import { NoCam } from '../ui/Me'
 import { Cast, SignerView } from '../ui/SignerView'
+import { SoundButton } from '../ui/SoundButton'
+import { hush, say, tone } from '../ui/sound'
 import { ExerciseView, type Result } from './Exercises'
 
 const signOf = (e: Exercise) => ('sign' in e ? e.sign : undefined)
+/** The English for what was just signed. Only spoken once the question has been answered. */
+const spoken = (e: Exercise): string | undefined =>
+  'sentence' in e ? e.sentence.en : 'word' in e ? e.word : e.kind === 'idiom' ? IDIOM[e.id].en : e.kind === 'english' ? ENGLISH_IDIOM[e.id].means
+  : e.kind === 'face' ? e.en : e.kind === 'watch' || e.kind === 'pick' ? undefined : signOf(e) && said(SIGNS[signOf(e)!])
 
 export interface Summary {
   /** Right at the first try, per exercise that asked something. */
@@ -63,10 +70,13 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
     const t = tally.current
     const id = signOf(ex)
     if (result.right) t.xp += 2
+    if (result.right !== null) tone(result.right ? 'good' : 'miss')
+    const text = spoken(ex)
+    if (text) say(text)
     if (result.right !== null && !t.again.has(ex)) t.first.push(result.right)
     else if (result.right === null) t.first.push(false)
     if (id && result.right !== null) remember(id, result.right)
-    // Three good reps while signing along: no need to be tested on the same thing next.
+    // Signed it alone already: no need to be tested on the same thing next.
     if (ex.kind === 'watch' && result.right) {
       setQueue((q) => q.filter((x, i) => !(i === at + 1 && x.kind === 'sign' && x.sign === ex.sign && !x.recall)))
     }
@@ -91,9 +101,11 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
     const t = tally.current
     const s: Summary = { stars: t.missed === 0 ? 3 : t.missed < 3 ? 2 : 1, xp: t.xp + 10, first: t.first }
     addXp(s.xp)
+    tone('win')
     setEnd({ ...s, ...(onFinish?.(s) ?? {}) })
   }, [at, queue.length, onFinish])
 
+  useEffect(() => hush, [])
   useEffect(() => {
     main.current?.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
@@ -119,6 +131,7 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
           <div className="progress" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={end ? queue.length : at}>
             <span style={{ transform: `scaleX(${end ? 1 : (at + (result ? 1 : 0)) / queue.length})` }} />
           </div>
+          <SoundButton />
         </header>
         <main ref={main} tabIndex={-1} className="player-main">
           {end ? (

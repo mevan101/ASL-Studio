@@ -11,6 +11,7 @@ import { buzz, Button, PART_ICON } from './bits'
 import { CameraPane } from './CameraPane'
 import { Replay } from './Me'
 import { SignerView } from './SignerView'
+import { sayHint, tone } from './sound'
 
 const PARTS: Param[] = ['shape', 'palm', 'place', 'move', 'face']
 
@@ -96,6 +97,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
       setVerdict(undefined)
       setSlow(false)
       if (at + 1 < signs.length) {
+        tone('tick')
         setAt(at + 1)
         setHint('')
       } else {
@@ -119,6 +121,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
     if (f.obs.t - l.hint > 0.9) {
       l.hint = f.obs.t
       setHint(v.hint)
+      sayHint(v.hint)
     }
   }, [at, signs, onDone, clip])
 

@@ -7,18 +7,24 @@ import type { Paper } from '../data/course'
 
 export const GAMES: { id: string; name: string; how: string; paper: Paper; signs: string[]; camera: 'needs' | 'can' | 'no'; unit: string; who: number }[] = [
   { id: 'parade', name: 'Animal Parade', how: 'Sign an animal and it joins the parade.', paper: 'leaf', signs: ['elephant'], camera: 'can', unit: 'animals', who: 0 },
-  { id: 'daily', name: 'Daily Five', how: 'The same five signs for everyone today. Sign them from memory, or peek.', paper: 'marigold', signs: ['star'], camera: 'can', unit: 'of 5', who: 1 },
+  { id: 'daily', name: 'Daily Five', how: 'The same five signs for everyone today. Sign them from memory, or peek.', paper: 'marigold', signs: ['good'], camera: 'can', unit: 'of 5', who: 1 },
   { id: 'warmup', name: 'Hand warm-up', how: 'Eight easy shapes to loosen your fingers. As slow as you like.', paper: 'sky', signs: ['fine'], camera: 'can', unit: '', who: 2 },
   { id: 'rush', name: 'Spelling Rush', how: 'Fingerspell as many words as you can in 60 seconds.', paper: 'turquoise', signs: ['letter_y', 'letter_v', 'letter_l', 'letter_c'], camera: 'needs', unit: 'words', who: 1 },
   { id: 'catch', name: 'Catch the Sign', how: 'The signer gets faster with every right answer.', paper: 'coral', signs: ['thank_you'], camera: 'no', unit: 'signs', who: 3 },
   { id: 'copycat', name: 'Copycat', how: 'Repeat the signs in order. The line grows by one each round.', paper: 'pink', signs: ['like'], camera: 'can', unit: 'in a row', who: 2 },
   { id: 'reader', name: 'Quick Reader', how: 'Read fingerspelled names at rising speed.', paper: 'sky', signs: ['letter_r'], camera: 'no', unit: 'words', who: 4 },
   { id: 'brows', name: 'Question Face', how: 'Ask each question with nothing but your eyebrows.', paper: 'leaf', signs: ['why'], camera: 'can', unit: '', who: 0 },
+  { id: 'match', name: 'Match Up', how: 'Turn two cards. Find the sign and what it means.', paper: 'turquoise', signs: ['same'], camera: 'no', unit: 'pairs', who: 0 },
+  { id: 'beat', name: 'Keep the Beat', how: 'They sign, you answer within four beats. You can see the beat, so sound is optional.', paper: 'pink', signs: ['music'], camera: 'can', unit: 'in time', who: 3 },
+  { id: 'spot', name: 'Spot the Signer', how: 'Four people sign at once. Tap the one who is signing the word.', paper: 'marigold', signs: ['look'], camera: 'no', unit: 'spotted', who: 2 },
+  { id: 'story', name: 'Story Time', how: 'Watch a tiny story, answer about it, then sign a line yourself.', paper: 'coral', signs: ['book'], camera: 'can', unit: 'told', who: 1 },
 ]
 
 /** Without a clock, some games work differently. */
 export const CALM: Record<string, string> = {
   catch: 'Ten signs. Pick what each one means, at your own pace.',
+  match: 'Turn two cards. Find all the pairs, at your own pace.',
+  spot: 'Ten rounds. Find who is signing the word, at your own pace.',
   reader: 'Ten fingerspelled names. Read them at your own pace.',
 }
 

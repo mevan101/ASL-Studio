@@ -1,11 +1,6 @@
 import { type Age } from './ages'
-import { ASK, type Paper, type Sentence, WH } from './course'
+import { ASK, type Line, type Paper, WH } from './course'
 
-export interface Line {
-  signs: string[]
-  en: string
-  faces?: Sentence['faces']
-}
 export interface Reply extends Line {
   /** The other person did not expect this; they tell you why. */
   off?: string
@@ -22,7 +17,7 @@ export interface Scene {
   /** Their last word. */
   end: Line
 }
-const line = (signs: string, en: string, face?: 'yn' | 'wh'): Line => {
+export const line = (signs: string, en: string, face?: 'yn' | 'wh'): Line => {
   const list = signs.split(' ')
   return {
     signs: list, en,
@@ -124,6 +119,33 @@ export const SCENES: Scene[] = [
     ],
     end: line('i_love_you', 'I love you.'),
   },
+  {
+    id: 'safari', title: 'Animal quiz', about: 'Which one do you like?', paper: 'coral', ages: ['kids'], who: 3,
+    turns: [
+      { they: line('you like animal', 'Do you like animals?', 'yn'), you: [line('yes', 'Yes!'), line('me like cat', 'I like cats.')] },
+      { they: line('look lion', 'Look, a lion!'), you: [line('me scared', "I'm scared."), line('lion cute', 'The lion is cute.')] },
+      { they: line('you want see tiger', 'Do you want to see a tiger?', 'yn'), you: [line('yes please', 'Yes, please.'), line('no me go home', "No, I'm going home.")] },
+    ],
+    end: line('you funny', "You're funny!"),
+  },
+  {
+    id: 'plans', title: 'Make a plan', about: 'A movie, a party, or neither.', paper: 'pink', ages: GROWN, who: 0,
+    turns: [
+      { they: line('tomorrow you busy', 'Are you busy tomorrow?', 'yn'), you: [line('no me have time', "No, I have time."), line('maybe why', 'Maybe. Why?', 'wh')] },
+      { they: line('movie you want see', 'Do you want to see a movie?', 'yn'), you: [line('yes which movie', 'Yes, which movie?', 'wh'), line('party better', 'A party is better.'), off('me sleep', "I'm asleep.", 'That is a strange answer to a friend standing in front of you.')] },
+      { they: line('go there how', 'How do we get there?', 'wh'), you: [line('me drive', "I'll drive."), line('train easy', 'The train is easy.')] },
+    ],
+    end: line('good see you tomorrow', 'Good. See you tomorrow!'),
+  },
+  {
+    id: 'news', title: 'Good news', about: 'Somebody finally did it. Be happy for them.', paper: 'leaf', ages: GROWN, who: 2,
+    turns: [
+      { they: line('pah school finish', 'Finally, school is over!'), you: [line('me proud you', "I'm proud of you."), line('true', 'Really?', 'yn')] },
+      { they: line('now me have new work', 'I have a new job now.'), you: [line('good work where', 'Great! Where do you work?', 'wh'), line('you lucky', "You're lucky.")] },
+      { they: line('tomorrow party you come', 'There is a party tomorrow. Are you coming?', 'yn'), you: [line('yes me promise', 'Yes, I promise.'), line('sorry me busy', "Sorry, I'm busy.")] },
+    ],
+    end: line('thank_you friend', 'Thank you, my friend.'),
+  },
 ]
 /** Puts the learner's own name where the script says Sam. */
 export const withName = (r: Reply, spelled: string[], name: string): Reply => {
@@ -167,6 +189,21 @@ export const PHRASES: { title: string; list: Phrase[] }[] = [
     say('sorry', 'sorry', "I'm sorry."),
     say('how', 'you fine', 'Are you okay?', 'yn'),
     say('ily', 'i_love_you', 'I love you.'),
+    say('proud', 'me proud you', "I'm proud of you."),
+    say('lucky', 'good letter_l letter_u letter_c letter_k', 'Good luck!'),
+  ] },
+  { title: 'Making plans', list: [
+    say('busy', 'tomorrow you busy', 'Are you busy tomorrow?', 'yn'),
+    say('party', 'you want go party', 'Do you want to go to a party?', 'yn'),
+    say('maybe', 'maybe later', 'Maybe later.'),
+    say('idea', 'me have idea', 'I have an idea.'),
+    say('train', 'train come when', 'When does the train come?', 'wh'),
+  ] },
+  { title: 'Keeping a chat alive', list: [
+    say('isee', 'oh_i_see', 'Oh, I see.'),
+    say('really', 'true', 'Really?', 'yn'),
+    say('feel', 'you feel how', 'How do you feel?', 'wh'),
+    say('fav', 'your favorite what', 'What is your favorite?', 'wh'),
   ] },
 ]
 export const phrase = (id: string) => PHRASES.flatMap((p) => p.list).find((p) => p.id === id)
