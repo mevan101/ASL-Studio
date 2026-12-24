@@ -64,7 +64,7 @@ The camera side uses Google's MediaPipe models to find 21 points on each hand pl
 ## Please know
 
 - **The signs need review by Deaf signers.** They were written from published descriptions with AI help, and many were checked against [Lifeprint](https://www.lifeprint.com/). No Deaf signer has reviewed them yet. If one looks wrong, trust the person, not the app, and [open an issue](docs/ADDING_SIGNS.md).
-- **The coach makes mistakes.** One camera is poor at depth and at fists such as M, N and T. You can always move on without its approval.
+- **The coach makes mistakes.** On recordings of fluent signers it accepted 71% of correct one-handed signs. One camera is poor at depth and at fists such as M, N and T. You can always move on without its approval.
 - **We criticise it ourselves.** [docs/CRITIQUE.md](docs/CRITIQUE.md) lists what is weak and what should come next.
 - **An app is a start.** ASL is a complete language that belongs to the Deaf community. Learn from Deaf teachers and spend time with Deaf people.
 

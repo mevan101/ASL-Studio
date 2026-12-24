@@ -1,10 +1,11 @@
 import { ArrowsClockwise, ArrowUUpLeft, Check, Eye, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Coach, type Param, PARAM_NAME } from '../core/grade'
+import { type Param, PARAM_NAME } from '../core/grade'
 import type { Exercise } from '../data/exercises'
 import { describe } from '../data/describe'
 import { ASK, SENTENCES } from '../data/course'
 import { SIGNS, said, word } from '../data/signs'
+import { coachFor } from '../state/coach'
 import { set as setProfile, useMode, useProfile } from '../state/store'
 import { buzz, Button, Choice, PART_ICON } from '../ui/bits'
 import { CameraPane } from '../ui/CameraPane'
@@ -92,9 +93,9 @@ const REPS = 3
 /** Signer and learner side by side. Nothing is marked wrong; matching reps fill the beads. */
 function SignAlong({ ex, next, settle, result }: ExerciseProps<'watch'>) {
   const s = SIGNS[ex.sign]
-  const { leftHanded } = useProfile()
+  const { leftHanded, oneHand } = useProfile()
   const { ease } = useMode()
-  const coach = useMemo(() => new Coach(s, leftHanded, ease), [s, leftHanded, ease])
+  const coach = useMemo(() => coachFor(s.id), [s, leftHanded, oneHand, ease])
   const [n, setN] = useState(0)
   const [hint, setHint] = useState('')
   const last = useRef({ hint: 0, hit: 0, n: 0 })

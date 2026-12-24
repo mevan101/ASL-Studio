@@ -341,9 +341,9 @@ sign('sad', 'sad', [
   K('5', 'chin', 'tips', 'in', 'up', [-0.07, 0.02, 0.09]),
 ], 'Both open hands slide down in front of your face.', { other: 'mirror', motion: { beat: 0.6 }, face: { mouth: -1, brow: -0.2, tilt: 8 }, hook: 'Your whole face falling.' })
 sign('angry', 'angry, mad', [
-  K('5', 'chin', 'palm', 'in', 'up', [0, -0.03, 0.065]),
-  K('claw', 'chin', 'palm', 'in', 'up', [0, -0.03, 0.085]),
-], 'Open hand in front of your face, then clench it into a claw.', { motion: { beat: 0.25 }, face: { mouth: -1, brow: -1 }, hook: 'Your face scrunching up.' })
+  K('claw', 'mouth', 'palm', 'in', 'up', [0, -0.01, 0.1]),
+  K('claw', 'mouth', 'palm', 'in', 'up', [0, -0.01, 0.075]),
+], 'Bend your fingers like claws in front of your face and tense them.', { motion: { beat: 0.25 }, face: { mouth: -1, brow: -1 }, hook: 'Your face scrunching up.' })
 sign('tired', 'tired', [
   K('bent', 'sideChest', 'tips', 'in', 'contra+up*0.8', [0, 0, 0.01]),
   K('bent', 'sideChest', 'tips', 'in+up*0.8', 'contra+down*0.2', [0, -0.025, 0.012]),

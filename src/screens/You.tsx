@@ -96,6 +96,11 @@ export function You() {
           <Choice label="I sign with my" value={p.leftHanded ? 'left' : 'right'} onChange={(v) => set({ leftHanded: v === 'left' })} options={[{ value: 'left', label: 'Left hand' }, { value: 'right', label: 'Right hand' }]} />
         </div>
         <div className="set">
+          <h3>Hands I have free</h3>
+          <Choice label="Hands I have free" value={p.oneHand ? 'one' : 'both'} onChange={(v) => set({ oneHand: v === 'one' })} options={[{ value: 'both', label: 'Both hands' }, { value: 'one', label: 'One hand' }]} />
+          <p>Pick one hand if you hold your phone or only use one. Signers do this every day, and the coach then checks only that hand.</p>
+        </div>
+        <div className="set">
           <h3>Camera coach</h3>
           <Choice label="Camera coach" value={p.camera === 'on' ? 'on' : 'off'} onChange={(v) => set({ camera: v === 'on' ? 'on' : 'off' })} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
           <p>The video is read on this device and never recorded or sent.</p>

@@ -14,6 +14,8 @@ export interface Profile {
   v: 1
   started: boolean
   leftHanded: boolean
+  /** Only one hand is free, for example because the other one holds the phone. */
+  oneHand: boolean
   camera: 'on' | 'off' | 'ask'
   /** The learner's own picture beside quizzes. */
   mirror: 'small' | 'big' | 'hidden'
@@ -41,7 +43,7 @@ export const useMode = () => MODES[useProfile().age]
 
 const KEY = 'asl-studio'
 const fresh = (): Profile => ({
-  v: 1, started: false, age: 'adults', leftHanded: false, camera: 'ask', mirror: 'small', speed: 1, name: '', signer: 'mix', goal: 30,
+  v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', speed: 1, name: '', signer: 'mix', goal: 30,
   xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {},
 })
 

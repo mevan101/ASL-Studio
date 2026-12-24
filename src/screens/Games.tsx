@@ -1,12 +1,13 @@
 import { Check, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Coach } from '../core/grade'
+import type { Coach } from '../core/grade'
 import type { Exercise } from '../data/exercises'
 import { buildReview, distractors, rng, shuffle } from '../data/exercises'
 import { scoreShape, SHAPES } from '../core/shapes'
 import { K, timeline, type Sign } from '../core/sign'
 import { KIDS } from '../data/paths'
 import { SIGN_LIST, SIGNS, said, word } from '../data/signs'
+import { coachFor } from '../state/coach'
 import { addXp, dayKey, dueSigns, get, mode as ageMode, set, useProfile } from '../state/store'
 import { buzz, Button } from '../ui/bits'
 import { CameraPane, type Ghost } from '../ui/CameraPane'
@@ -156,7 +157,7 @@ function Rush({ again }: { again: () => void }) {
   const target = words[w % words.length]
   const { over, ...clock } = useRound(60, on && live, w)
   useEffect(() => {
-    coach.current = new Coach(SIGNS[`letter_${target[l]}`], leftHanded, ageMode().ease)
+    coach.current = coachFor(`letter_${target[l]}`)
   }, [target, l, leftHanded])
   const step = () => {
     if (l + 1 < target.length) return setL(l + 1)
@@ -328,7 +329,7 @@ function Copycat({ again }: { again: () => void }) {
     grow([])
   }
   useEffect(() => {
-    if (phase === 'repeat' && mode === 'camera') coach.current = new Coach(SIGNS[line[at]], leftHanded, ageMode().ease)
+    if (phase === 'repeat' && mode === 'camera') coach.current = coachFor(line[at])
   }, [phase, mode, line, at, leftHanded])
   const hit = () => {
     buzz(20)
@@ -401,7 +402,7 @@ function Parade({ again }: { again: () => void }) {
   const id = zoo[Math.min(line.length, zoo.length - 1)]
   const over = line.length >= zoo.length
   useEffect(() => {
-    coach.current = new Coach(SIGNS[id], leftHanded, ageMode().ease)
+    coach.current = coachFor(id)
   }, [id, leftHanded])
   const join = () => {
     buzz([20, 40, 20])

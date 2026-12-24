@@ -24,6 +24,18 @@ export interface Verdict {
 }
 
 export const PASS = 0.5
+/**
+ * How far off still counts, at ease 1. Set on recordings of fluent signers from PopSign,
+ * then checked on signers that were kept back. See docs/RECOGNITION.md before changing one.
+ */
+const TOLERANCE = {
+  /** Degrees the palm and the fingers may turn away from the target. */
+  palm: 80, dir: 78,
+  /** The weakest part must reach `part`, and all parts together `overall`. */
+  part: 0.33, overall: 0.7,
+  /** Faster than this, in metres a second, a hand is passing by and not posing. */
+  rush: 0.35,
+}
 const WINDOW = 3
 
 interface Target {
@@ -84,9 +96,9 @@ export function goalFor(sign: Sign): Goal {
 
 // ---- how close is close enough (metres) ----
 const REACH: Record<Place, number> = {
-  crown: 0.09, forehead: 0.07, temple: 0.062, eye: 0.075, ear: 0.07, nose: 0.06, cheek: 0.056, mouth: 0.062, chin: 0.065, neck: 0.08,
-  shoulder: 0.14, chest: 0.13, sideChest: 0.14, farChest: 0.14, belly: 0.17,
-  front: 0.24, center: 0.22, low: 0.24, beside: 0.24,
+  crown: 0.16, forehead: 0.12, temple: 0.11, eye: 0.13, ear: 0.12, nose: 0.1, cheek: 0.1, mouth: 0.11, chin: 0.11, neck: 0.14,
+  shoulder: 0.24, chest: 0.22, sideChest: 0.24, farChest: 0.24, belly: 0.29,
+  front: 0.41, center: 0.38, low: 0.41, beside: 0.41,
 }
 const NAMES: Record<Place, string> = {
   crown: 'the top of your head', forehead: 'your forehead', temple: 'your temple', eye: 'your eye', ear: 'your ear', nose: 'your nose',
@@ -105,7 +117,7 @@ const soft = (miss: number) => Math.exp(-0.69 * miss * miss) // 1 at a hit, 0.5 
 function poseScore(o: HandObs, t: Target) {
   const palm = angle(o.frame.z, t.frame.z)
   const dir = angle(o.frame.y, t.frame.y)
-  return soft(Math.max(palm / 62, dir / 58) * 0.75 + Math.min(palm / 62, dir / 58) * 0.25)
+  return soft(Math.max(palm / TOLERANCE.palm, dir / TOLERANCE.dir) * 0.75 + Math.min(palm / TOLERANCE.palm, dir / TOLERANCE.dir) * 0.25)
 }
 const mirror = (p: V3): V3 => [-p[0], p[1], p[2]]
 
@@ -113,13 +125,18 @@ function placeScore(o: HandObs, t: Target, other?: HandObs, otherT?: Target): { 
   const { loc, part } = t.key
   const at = partOf(o.points, part)
   if (loc.startsWith('other:')) {
-    if (!other || !otherT) return { score: 0, off: [0, 0, 0] }
+    // Signing one-handed: the other hand is imagined, so be generous about where it is.
+    if (!otherT) {
+      const off: V3 = [t.part[0] - at[0], t.part[1] - at[1], 0]
+      return { score: soft(len(off) / 0.3), off }
+    }
+    if (!other) return { score: 0, off: [0, 0, 0] }
     // Compare where the hands are relative to each other, seen from the front.
     const p = loc.slice(6) as Part
     const want = sub(t.part, mirror(partOf(otherT.points, p)))
     const have = sub(at, mirror(partOf(other.points, p)))
     const off: V3 = [want[0] - have[0], want[1] - have[1], 0]
-    return { score: soft(len(off) / 0.095), off }
+    return { score: soft(len(off) / 0.14), off }
   }
   const off: V3 = [t.part[0] - at[0], t.part[1] - at[1], 0]
   return { score: soft(len(off) / REACH[loc as Place]), off }
@@ -167,7 +184,7 @@ function look(step: Step, main?: HandObs, other?: HandObs, k = 1): Cell {
   }
   // The scores are bell curves, so a power widens them: k = 1 / ease².
   // Handshape loosens least: it is what tells most signs apart.
-  shape **= Math.sqrt(k)
+  shape **= Math.sqrt(k) * 0.8
   palm **= k
   place **= k
   return { q: Math.cbrt(shape * palm * place), shape, palm, place }
@@ -193,6 +210,9 @@ const facing = (z: V3, leftHanded: boolean): string => {
   return z[0] > 0 !== leftHanded ? 'to your left' : 'to your right'
 }
 
+/** How well a verdict fits, counting its weakest part most. */
+const fit = ({ scores: { shape = 0, palm = 0, place = 0, move = 1 }, overall }: Verdict) => 0.5 * overall + 0.5 * Math.min(shape, palm, place, move)
+
 /**
  * Watches a stream of observations and judges it against one sign.
  *
@@ -209,11 +229,19 @@ export class Coach {
   private best: Verdict | undefined
 
   private readonly k: number
+  private readonly rivals: Coach[]
+  private pending?: { v: Verdict; t: number }
 
-  /** `ease` is how much further off still counts: 1 is standard, 1.35 suits small or stiff hands. */
-  constructor(sign: Sign, private leftHanded = false, ease = 1) {
+  /**
+   * @param ease how much further off still counts: 1 is standard, 1.1 suits small or stiff hands
+   * @param oneHand the learner has only one hand free, so judge that one alone
+   * @param rivals signs this one must beat, because only one part tells them apart
+   */
+  constructor(sign: Sign, private leftHanded = false, ease = 1, oneHand = false, rivals: Sign[] = []) {
+    this.rivals = rivals.map((r) => new Coach(r, leftHanded, ease, oneHand))
     this.k = 1 / (ease * ease)
-    this.goal = goalFor(sign)
+    const goal = goalFor(sign)
+    this.goal = oneHand ? { ...goal, twoHanded: false, steps: goal.steps.map(({ main }) => ({ main })) } : goal
   }
 
   reset() {
@@ -221,6 +249,8 @@ export class Coach {
     this.held = 0
     this.calm = undefined
     this.best = undefined
+    this.pending = undefined
+    this.rivals.forEach((r) => r.reset())
   }
   /** The best attempt so far, for logging what was hard. */
   get bestVerdict() {
@@ -240,16 +270,27 @@ export class Coach {
       cells[0].q = Math.cbrt(cells[0].shape * cells[0].palm * cells[0].place)
     } else if (main) {
       // Key poses are where a sign pauses or turns. A hand rushing past does not count.
-      const back = this.frames.findLast((f) => o.t - f.o.t >= 0.08)?.main
-      const speed = back ? Math.hypot(main.palm[0] - back.palm[0], main.palm[1] - back.palm[1]) / 0.1 : 0
-      const rush = soft(Math.max(0, speed - 0.35) / 0.35)
+      const back = this.frames.findLast((f) => o.t - f.o.t >= 0.08)
+      const speed = back?.main ? Math.hypot(main.palm[0] - back.main.palm[0], main.palm[1] - back.main.palm[1]) / (o.t - back.o.t) : 0
+      const rush = soft(Math.max(0, speed - TOLERANCE.rush) / TOLERANCE.rush)
       for (const c of cells) c.q *= rush
     }
     this.frames.push({ o, main, other, cells })
     while (this.frames.length && o.t - this.frames[0].o.t > WINDOW) this.frames.shift()
     const v = this.judge()
+    if (this.rivals.length) this.compare(v, o)
     if (!this.best || v.overall > this.best.overall) this.best = v
     return v
+  }
+
+  /** A hand on its way to FATHER passes MOTHER. Wait a moment and see which of them it was. */
+  private compare(v: Verdict, o: Obs) {
+    const rival = Math.max(...this.rivals.map((r) => fit(r.push(o))))
+    if (v.pass && (!this.pending || fit(v) > fit(this.pending.v))) this.pending = { v: { ...v }, t: this.pending?.t ?? o.t }
+    v.pass = false
+    if (!this.pending) return
+    if (rival > fit(this.pending.v)) this.pending = undefined
+    else if (o.t - this.pending.t >= 0.4) Object.assign(v, this.pending.v)
   }
 
   private get isStill() {
@@ -315,11 +356,13 @@ export class Coach {
     const gates = (['shape', 'palm', 'place', 'move'] as const).filter((p) => scores[p] !== undefined)
     const worst = gates.reduce((a, b) => (scores[b]! < scores[a]! ? b : a))
     const overall = gates.reduce((s, p) => s + scores[p]!, 0) / gates.length
-    let ok = scores[worst]! >= PASS && overall >= 0.62 && brushed > 0.6
+    let ok = scores[worst]! >= TOLERANCE.part && overall >= TOLERANCE.overall && brushed > 0.6
 
     if (this.isStill) {
       // A still sign has to be held for a moment, not just passed through.
-      const steady = now.cells[0].q > 0.55 && ok
+      // In spelling and counting the handshape is all there is, so it has to be right.
+      const spelled = this.goal.sign.topic === 'letters' || this.goal.sign.topic === 'numbers'
+      const steady = now.cells[0].q > 0.55 && ok && (!spelled || now.cells[0].shape >= PASS)
       const prev = F[F.length - 2]
       this.held = steady && prev ? this.held + (now.o.t - prev.o.t) : 0
       ok = this.held >= 0.45
@@ -354,18 +397,31 @@ export class Coach {
     this.goal.moves.forEach(({ by: want, from, to }) => {
       const l = len(want)
       if (Math.hypot(want[0], want[1], want[2] * 0.6) < 0.05) return
-      const a = F[match[from]].main
-      const b = F[match[to]].main
-      if (!a || !b) return parts.push(0)
-      const have = sub(b.palm, a.palm)
       // Depth from one camera is a guess, so trust it less, but keep it when it is all there is.
       const flat = Math.hypot(want[0], want[1]) / l
       const trust = flat > 0.55 ? 0.25 : 0.8
       const w: V3 = [want[0], want[1], want[2] * trust]
-      const h: V3 = [have[0], have[1], have[2] * trust]
-      const along = dot(h, norm(w)) / len(w)
-      const turn = angle(h, w)
-      parts.push(clamp(along / (flat > 0.55 ? 0.55 : 0.45)) * soft(Math.max(0, turn - 25) / 45))
+      const unit = norm(w)
+      const far = len(w)
+      // The best-looking frames are rarely the two ends of a movement, so look at every
+      // pair of frames that are close to the start pose and the end pose.
+      const near = (j: number) => {
+        const bar = F[match[j]].cells[j].q * 0.6
+        return F.filter((f) => f.main && f.cells[j].q >= bar)
+      }
+      const ends = near(to)
+      let best = 0
+      for (const p of near(from)) {
+        for (const q of ends) {
+          if (q.o.t - p.o.t < 0.07) continue
+          const m = sub(q.main!.palm, p.main!.palm)
+          const h: V3 = [m[0], m[1], m[2] * trust]
+          const along = dot(h, unit) / far / (flat > 0.55 ? 0.55 : 0.45)
+          if (along <= best) continue
+          best = Math.max(best, clamp(along) * soft(Math.max(0, angle(h, w) - 25) / 45))
+        }
+      }
+      parts.push(best)
     })
     return parts.length ? Math.min(...parts) ** this.k : undefined
   }

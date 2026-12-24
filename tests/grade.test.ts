@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { Coach, swept } from '../src/core/grade'
 import { SIGN_LIST, SIGNS } from '../src/data/signs'
+import { rivalsOf } from '../src/data/rivals'
 import { film } from './fake'
 
 const watch = (target: string, performed: string, opts = {}) => {
-  const c = new Coach(SIGNS[target], (opts as { leftHanded?: boolean }).leftHanded)
+  const c = new Coach(SIGNS[target], (opts as { leftHanded?: boolean }).leftHanded, 1, false, rivalsOf(target))
   return film(SIGNS[performed], opts).some((o) => c.push(o).pass)
 }
 
@@ -42,7 +43,7 @@ describe('circles', () => {
   })
   it('does not take THANK YOU for PLEASE', () => {
     for (const ease of [1, 1.15, 1.35]) {
-      const c = new Coach(SIGNS.please, false, ease)
+      const c = new Coach(SIGNS.please, false, ease, false, rivalsOf('please'))
       expect(film(SIGNS.thank_you, { noise: 1 }).some((o) => c.push(o).pass)).toBe(false)
     }
   })

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Coach, type Param, PARAM_NAME, type Verdict } from '../core/grade'
 import type { Sentence } from '../data/course'
 import { said, SIGNS } from '../data/signs'
-import { logParts, useMode, useProfile } from '../state/store'
+import { coachFor } from '../state/coach'
+import { logParts, set, useMode, useProfile } from '../state/store'
 import { Clip } from '../vision/clip'
 import type { Frame } from '../vision/tracker'
 import { buzz, Button, PART_ICON } from './bits'
@@ -51,7 +52,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
   onNoCam: () => void
   onDone: (how: 'coach' | 'self' | 'skip', best?: Verdict) => void
 }) {
-  const { leftHanded, camera } = useProfile()
+  const { leftHanded, oneHand, camera } = useProfile()
   const [at, setAt] = useState(0)
   const [verdict, setVerdict] = useState<Verdict>()
   const [hint, setHint] = useState('')
@@ -70,9 +71,9 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
   const off = noCam || camera === 'off'
 
   useEffect(() => {
-    coach.current = new Coach(SIGNS[signs[at]], leftHanded, ease)
+    coach.current = coachFor(signs[at])
     last.current.reached = 0
-  }, [signs, at, leftHanded, ease])
+  }, [signs, at, leftHanded, oneHand, ease])
   useEffect(() => () => clip.clear(), [clip])
 
   // After a while, stop insisting: cameras are not always right.
@@ -208,6 +209,7 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
             <PartChips verdict={verdict} sign={id} done={done} />
             <div className="row">
               {slow && <Button kind="soft" onClick={() => skip('self')}>I got it, move on</Button>}
+              {SIGNS[id].other && <Button kind="soft" onClick={() => set({ oneHand: !oneHand })}>{oneHand ? 'Use both hands' : 'Sign with one hand'}</Button>}
               <Button kind="plain" onClick={() => skip('skip')}>Skip</Button>
               <Button kind="plain" onClick={onNoCam}>Can't use the camera now</Button>
             </div>

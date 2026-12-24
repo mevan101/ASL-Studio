@@ -6,7 +6,11 @@
 4. **Match the sign.** The coach looks for the sign's key poses, in order, in the last three seconds. It scores handshape, palm, location and movement on those moments (`src/core/grade.ts`).
 5. **Say one thing.** The weakest part becomes the hint. The hand comes before the movement.
 
-**Strictness.** Each age mode has an `ease`. At 1.35, position, palm and movement may be about a third further off. Handshape loosens less, because it tells most signs apart. Circles seen from the front must really go round.
+**Strictness.** Each age mode has an `ease`. Kids and seniors have 1.1, so position, palm and movement may be about a tenth further off. Handshape loosens less, because it tells most signs apart. Circles seen from the front must really go round.
+
+**Look-alikes.** Signs that are one change apart, like MOTHER and FATHER, are watched side by side for a moment. The sign only counts when it fits better than its look-alikes (`src/data/rivals.ts`).
+
+**One hand.** Learners who hold their phone, or use one hand, can choose "Sign with one hand". The coach then judges the signing hand alone and imagines the other.
 
 Face is coached but never blocks a sign, because glasses, beards and dim rooms confuse the tracker.
 
@@ -17,16 +21,38 @@ Face is coached but never blocks a sign, because glasses, beards and dim rooms c
 | Digits 0 to 9, about 2,030 photos of 218 people, best guess | 98.2% right |
 | 21 still letters, one signer, best guess | 86.8% right |
 | Weakest letters | M 61%, D 65%, N 75%, F 75%, H 78% |
-| A wrong handshape accepted by the coach | 0.6% for digits, 6% for letters |
-| Every sign against every other sign (249 signs), simulated with tracker noise | 0.7% wrongly accepted at standard strictness |
-| The same at the settings each age uses | 1.3% for adults, 2.4% for kids and seniors |
+| A wrong handshape scored as good enough, in the same photos | 0.6% for digits, 6% for letters |
+| Every sign against every other sign (249 signs), simulated with tracker noise | 4.1% wrongly accepted for teens and adults, 5.5% for kids and seniors |
+
+### Real signers
+
+We ran the coach on phone recordings from [PopSign ASL v1.0](https://signdata.cc.gatech.edu/), made by Georgia Tech and the Deaf Professional Arts Network (CC BY 4.0). We share 87 words with it. The settings were tuned on one group of signers and then checked on eight others, who were kept back.
+
+| Held-back signers, one try each | Before | Now | Now, kids and seniors |
+| --- | --- | --- | --- |
+| Correct one-handed signs accepted (120 clips) | 35% | 71% | 79% |
+| A different sign wrongly accepted | 1.0% | 4.3% | 6.0% |
+| Two-handed signs made with one hand, in one-hand mode (30 clips) | not possible | 53% | 60% |
+
+What was wrong before:
+
+- Movement was measured between the two best-looking poses, not across the movement itself.
+- Speed assumed a fixed frame rate, so slower cameras made every hand look rushed.
+- A hand near the camera looks further out than it is, and nothing corrected for that.
+- The tolerances fitted our own 3D signer, not people.
+
+To repeat the test, run `scripts/real/fetch.py`, `track.py` and `score.test.ts`. The recordings show people's faces, so they stay out of this repository.
 
 Read these with care:
+
+- The signers are fluent, so a refused sign is nearly always the coach's mistake or a version of the sign we do not teach. Learners get more than one try, and hints. The clips give one.
+- Almost everyone held the phone in one hand. Two-handed signs made with **both** hands are still untested on real people.
+- The coach is not a translator. Asked to name a sign with no hint, it is right about 3 times in 10.
 
 - The handshape rules were tuned while looking at the same photos, so expect lower numbers on new people.
 - The coach accepted 65% of correct D hands and 74% of correct C hands. Most other letters were accepted 85% of the time or more.
 - P, Q and T are left out of the letter score, because that photo set signs them in a non-standard way. J and Z move, so photos cannot test them.
-- Whole signs were tested with simulated learners and with film of the 3D signer played through the real tracker. They have **not** yet been tested with real people. In that film test HELLO, THANK YOU, B and E were accepted, and D was not.
+- No beginner, child or older person has been tested yet.
 
 ## Known limits
 
