@@ -1,7 +1,9 @@
-import type { FaceLandmarker, HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { BrowLevel } from '../core/brow'
 import type { V3 } from '../core/vec'
 import { type BodyScale, bodyScale, observeHand, type Obs } from '../core/observe'
+import type { FaceSeen, HandSeen } from './detect'
+import { type Eyes, forget, warmUp } from './eyes'
 
 export interface Frame {
   obs: Obs
@@ -17,35 +19,6 @@ export type TrackerState =
   | { at: 'loading'; what: string }
   | { at: 'running' }
   | { at: 'error'; title: string; fix: string }
-
-const base = import.meta.env.BASE_URL
-let models: Promise<{ hand: HandLandmarker; face: FaceLandmarker }> | undefined
-
-async function loadModels() {
-  const { FaceLandmarker, HandLandmarker } = await import('@mediapipe/tasks-vision')
-  const files = { wasmLoaderPath: `${base}mediapipe/vision_wasm_internal.js`, wasmBinaryPath: `${base}mediapipe/vision_wasm_internal.wasm` }
-  const make = async (delegate: 'GPU' | 'CPU') => {
-    const hand = await HandLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: `${base}models/hand_landmarker.task`, delegate },
-      runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
-    })
-    const face = await FaceLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: `${base}models/face_landmarker.task`, delegate },
-      runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
-    })
-    return { hand, face }
-  }
-  try {
-    return await make('GPU')
-  } catch {
-    return make('CPU')
-  }
-}
-/** Start fetching the models before the camera is needed. */
-export const warmUp = () => (models ??= loadModels().catch((e) => {
-  models = undefined
-  throw e
-}))
 
 function explain(e: unknown): Extract<TrackerState, { at: 'error' }> {
   const name = (e as DOMException)?.name
@@ -83,6 +56,9 @@ export class Sides {
   }
 }
 
+/** Milliseconds between looks at the face. */
+const FACE_EVERY = 66
+
 /** Owns the camera. Frames are read in place and never stored or sent. */
 export class Tracker {
   private stream?: MediaStream
@@ -92,8 +68,6 @@ export class Tracker {
   private brow = new BrowLevel()
   private sides = new Sides()
   private lastFace: Obs['face']
-  private n = 0
-  private lastStamp = 0
 
   constructor(
     private video: HTMLVideoElement,
@@ -105,6 +79,8 @@ export class Tracker {
     try {
       this.onState({ at: 'loading', what: 'Starting your camera' })
       if (!navigator.mediaDevices) throw new Error('no media devices')
+      // Models load while the camera starts. If they fail, the await below reports it.
+      warmUp().catch(() => {})
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })
       if (this.stopped) return stream.getTracks().forEach((t) => t.stop())
       this.stream = stream
@@ -122,17 +98,42 @@ export class Tracker {
     }
   }
 
-  private loop(m: Awaited<ReturnType<typeof loadModels>>) {
+  /**
+   * Hands and face are each looked at as fast as this device can manage, on their own, always
+   * in the newest picture. A slow device skips pictures. It never falls behind.
+   */
+  private loop(eyes: Eyes) {
     const v = this.video
+    const stamp = { hands: 0, face: 0 }
+    const busy = { hands: false, face: false }
+    let nextFace = 0
+    const fail = (e: unknown) => {
+      if (this.stopped) return
+      console.error(e)
+      forget()
+      this.onState({ at: 'error', title: 'The hand tracker stopped', fix: 'Try again. If it keeps happening, close other tabs that use a lot of graphics.' })
+      this.stop()
+    }
+    const look = async <K extends keyof Eyes>(kind: K, use: (seen: Awaited<ReturnType<Eyes[K]['see']>>, t: number) => void) => {
+      busy[kind] = true
+      const t = (stamp[kind] = Math.max(stamp[kind] + 1, performance.now()))
+      try {
+        const seen = await eyes[kind].see(v, t)
+        if (!this.stopped) use(seen as Awaited<ReturnType<Eyes[K]['see']>>, t)
+      } catch (e) {
+        fail(e)
+      }
+      busy[kind] = false
+      return performance.now() - t
+    }
     const step = () => {
       if (this.stopped) return
-      if (v.readyState >= 2 && !document.hidden) {
-        try {
-          this.detect(m)
-        } catch (e) {
-          console.error(e)
-          this.onState({ at: 'error', title: 'The hand tracker stopped', fix: 'Try again. If it keeps happening, close other tabs that use a lot of graphics.' })
-          return this.stop()
+      if (v.readyState >= 2 && v.videoWidth && !document.hidden) {
+        if (!busy.hands) void look('hands', (seen, t) => this.sawHands(seen, t))
+        if (!busy.face && performance.now() >= nextFace) {
+          // The face moves less than the hands: 15 looks a second are plenty, and on a slow
+          // device it rests as long as it worked, so the hands get their turn.
+          void look('face', (seen, t) => this.sawFace(seen, t)).then((took) => (nextFace = performance.now() + Math.max(FACE_EVERY - took, took > FACE_EVERY ? took : 0)))
         }
       }
       if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(step)
@@ -141,50 +142,32 @@ export class Tracker {
     step()
   }
 
-  private detect({ hand, face }: Awaited<ReturnType<typeof loadModels>>) {
-    const v = this.video
-    const now = Math.max(this.lastStamp + 1, performance.now())
-    this.lastStamp = now
-    const aspect = v.videoWidth / v.videoHeight
-    const h = hand.detectForVideo(v, now)
+  private sawFace(f: FaceSeen | undefined, now: number) {
+    if (!f) return
+    const next = bodyScale(f.box, this.aspect)
+    const k = this.body ? 0.35 : 1
+    const b = this.body ?? next
+    this.body = { metres: b.metres + (next.metres - b.metres) * k, x: b.x + (next.x - b.x) * k, y: b.y + (next.y - b.y) * k }
+    this.bodyAt = now
+    this.lastFace = { brow: this.brow.push(f.brow), yaw: f.yaw, smile: f.smile }
+  }
 
-    // The face moves less than the hands, so look at it every other frame.
-    if (this.n++ % 2 === 0) {
-      const f = face.detectForVideo(v, now)
-      const p = f.faceLandmarks[0]
-      if (p) {
-        const next = bodyScale({ chin: p[152], top: p[10], sideA: p[234], sideB: p[454] }, aspect)
-        const k = this.body ? 0.35 : 1
-        const b = this.body ?? next
-        this.body = { metres: b.metres + (next.metres - b.metres) * k, x: b.x + (next.x - b.x) * k, y: b.y + (next.y - b.y) * k }
-        this.bodyAt = now
-        const shape = Object.fromEntries((f.faceBlendshapes[0]?.categories ?? []).map((c) => [c.categoryName, c.score]))
-        const up = ((shape.browInnerUp ?? 0) + (shape.browOuterUpLeft ?? 0) + (shape.browOuterUpRight ?? 0)) / 3
-        const down = ((shape.browDownLeft ?? 0) + (shape.browDownRight ?? 0)) / 2
-        const raw = up * 1.5 - down * 1.5
-        const mid = (p[234].x + p[454].x) / 2
-        const width = Math.abs(p[454].x - p[234].x) || 1
-        this.lastFace = {
-          brow: this.brow.push(raw),
-          yaw: (Math.asin(Math.max(-1, Math.min(1, ((p[1].x - mid) / width) * 1.6))) * 180) / Math.PI,
-          smile: ((shape.mouthSmileLeft ?? 0) + (shape.mouthSmileRight ?? 0)) / 2,
-        }
-      }
-    }
+  private get aspect() {
+    return this.video.videoWidth / this.video.videoHeight || 4 / 3
+  }
+
+  private sawHands(seen: HandSeen[], now: number) {
+    const aspect = this.aspect
     const faceSeen = now - this.bodyAt < 1800 && !!this.body
     const obs: Obs = { t: now / 1000, face: faceSeen ? this.lastFace : undefined }
     const hands: Frame['hands'] = []
     // Without a face, assume a head in the middle of the picture at a normal distance.
     const body = this.body ?? { metres: 0.205 / 0.34, x: aspect / 2, y: 0.5 }
-    const sides = this.sides.label(
-      h.landmarks.map((l, i) => ({ x: l[9].x, y: l[9].y, right: h.handedness[i][0].categoryName === 'Right', score: h.handedness[i][0].score ?? 1 })),
-      now,
-    )
-    h.landmarks.forEach((points, i) => {
+    const sides = this.sides.label(seen.map((h) => ({ x: h.image[9].x, y: h.image[9].y, right: h.right, score: h.score })), now)
+    seen.forEach((h, i) => {
       const right = sides[i]
-      hands.push({ right, points })
-      const xyz = (l: { x: number; y: number; z: number }): V3 => [l.x, l.y, l.z]
-      const o = observeHand(points.map(xyz), h.worldLandmarks[i].map(xyz), right, aspect, body)
+      hands.push({ right, points: h.image })
+      const o = observeHand(h.image.map((l): V3 => [l.x, l.y, l.z]), h.world, right, aspect, body)
       if (right) obs.right ??= o
       else obs.left ??= o
     })

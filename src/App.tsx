@@ -7,7 +7,8 @@ import { Learn } from './screens/Learn'
 import { canSave, get, set, useProfile } from './state/store'
 import { useRoute } from './ui/route'
 
-const Player = lazy(() => import('./screens/Lesson').then((m) => ({ default: m.Player })))
+const lessonPage = () => import('./screens/Lesson')
+const Player = lazy(() => lessonPage().then((m) => ({ default: m.Player })))
 const Practice = lazy(() => import('./screens/Practice').then((m) => ({ default: m.Practice })))
 const Game = lazy(() => import('./screens/Games').then((m) => ({ default: m.Game })))
 const Dictionary = lazy(() => import('./screens/Dictionary').then((m) => ({ default: m.Dictionary })))
@@ -66,6 +67,11 @@ function Pages() {
   useEffect(() => {
     document.documentElement.dataset.age = age
   }, [age])
+  // Fetch the lesson page while people read this one, so that starting is instant.
+  useEffect(() => {
+    const t = setTimeout(() => void lessonPage().catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [])
   useEffect(() => {
     scrollTo(0, 0)
     const lesson = ALL_LESSONS.find((l) => l.id === id)

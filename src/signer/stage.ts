@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { rest, type Timeline } from '../core/sign'
+import { Pace } from './pace'
 import { type Look, loadSigner, setIdle, type Signer } from './rig'
 
 export interface View {
@@ -23,7 +24,12 @@ export interface View {
   idle: boolean
   /** Redraw even if nothing is playing. */
   dirty: boolean
+  /** Size on the page in CSS pixels, kept up to date by whoever owns the canvas. */
+  size: { w: number; h: number }
 }
+
+/** Portraits may take this many milliseconds of each frame. The rest wait for the next one. */
+const STILLS = 9
 
 /**
  * One WebGL renderer shared by every signer on screen. Each view poses the same
@@ -39,6 +45,8 @@ class Stage {
   private clock = 0
   private raf = 0
   private starting?: Promise<void>
+  private pace = new Pace(globalThis.devicePixelRatio || 1)
+  private odd = false
   /** Prefers-reduced-motion: idle sway is switched off; the signs themselves still move. */
   still = false
 
@@ -91,7 +99,10 @@ class Stage {
 
   private tick = (now: number) => {
     const dt = Math.min(0.1, (now - this.clock) / 1000)
+    this.pace.push(now - this.clock, now)
     this.clock = now
+    this.odd = !this.odd
+    const portraits: View[] = []
     for (const view of [...this.views]) {
       const tl = view.timeline
       if (view.playing && tl) {
@@ -106,16 +117,27 @@ class Stage {
         }
         view.onTime?.(view.time)
       }
-      if (view.visible && (view.playing || view.dirty || (view.idle && !this.still))) this.draw(view, now / 1000)
+      if (!view.visible) continue
+      if (view.playing) this.draw(view, now / 1000)
+      else if (!view.idle) view.dirty && portraits.push(view)
+      // Breathing looks the same at half the rate.
+      else if (view.dirty || (this.odd && !this.still)) this.draw(view, now / 1000)
+    }
+    // A page full of portraits fills in over a few frames, so scrolling stays smooth.
+    const from = performance.now()
+    for (const view of portraits) {
+      this.draw(view, now / 1000)
+      if (performance.now() - from > STILLS) break
     }
     this.raf = this.views.size ? requestAnimationFrame(this.tick) : 0
   }
 
   draw(view: View, now: number) {
     const { canvas } = view
-    const dpr = Math.min(2, devicePixelRatio || 1)
-    const w = Math.round(canvas.clientWidth * dpr)
-    const h = Math.round(canvas.clientHeight * dpr)
+    // Portraits are drawn once, so they are always sharp.
+    const dpr = Math.min(view.idle ? this.pace.sharp : 2, devicePixelRatio || 1)
+    const w = Math.round(view.size.w * dpr)
+    const h = Math.round(view.size.h * dpr)
     if (!w || !h || !this.renderer || !this.signer) return
     view.dirty = false
     if (canvas.width !== w || canvas.height !== h) {

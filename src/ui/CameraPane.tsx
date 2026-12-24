@@ -4,6 +4,7 @@ import { toImage } from '../core/observe'
 import type { V3 } from '../core/vec'
 import { get, set, useProfile } from '../state/store'
 import { camera, useCamera } from '../vision/camera'
+import { Steady } from '../vision/smooth'
 import type { Frame } from '../vision/tracker'
 import { Button } from './bits'
 
@@ -78,37 +79,77 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
     draw(f)
   })
 
-  const draw = (f: Frame) => {
-    const el = box.current
-    if (!el || !lines.current || !chalk.current) return
-    const dpr = Math.min(2, devicePixelRatio)
-    const [w, h] = [el.clientWidth * dpr, el.clientHeight * dpr]
-    // Same crop as object-fit: cover.
+  /** What is on screen now. The hands are drawn on every screen refresh, not only when a new picture is ready. */
+  const seen = useRef<{ f?: Frame; w: number; h: number; hands: Map<boolean, Steady> }>({ w: 0, h: 0, hands: new Map() })
+  const canvas = (c: HTMLCanvasElement) => {
+    const { w, h } = seen.current
+    if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h })
+    const x = c.getContext('2d')!
+    x.clearRect(0, 0, w, h)
+    return x
+  }
+  /** From 0..1 of the camera picture to the canvas, with the same crop as object-fit: cover. */
+  const fit = (f: Frame) => {
+    const { w, h } = seen.current
     const scale = Math.max(w / f.aspect, h)
-    const map = (p: P): P => ({ x: w / 2 + (p.x - 0.5) * scale * f.aspect, y: h / 2 + (p.y - 0.5) * scale })
-    const unit = scale / f.body.metres
-    const ctx = [lines.current, chalk.current].map((c) => {
-      if (c.width !== Math.round(w) || c.height !== Math.round(h)) {
-        c.width = Math.round(w)
-        c.height = Math.round(h)
-      }
-      const x = c.getContext('2d')!
-      x.clearRect(0, 0, w, h)
-      return x
-    })
-    const g = goodNow.current ? undefined : ghost?.()
-    if (g) {
-      const right = !get().leftHanded
-      const hands = [g.main.map((p) => map(toImage(p, right, f.aspect, f.body)))]
-      if (g.other) hands.push(g.other.map((p) => map(toImage(p, !right, f.aspect, f.body))))
-      // An ink edge, so it shows on a white wall and on a dark shirt.
-      for (const [colour, grow] of [['#0f2747', 0.007], ['#ffffff', 0]] as const) {
-        ctx[1].fillStyle = ctx[1].strokeStyle = colour
-        hands.forEach((h) => solidHand(ctx[1], h, unit, grow))
+    return { unit: scale / f.body.metres, map: (p: P): P => ({ x: w / 2 + (p.x - 0.5) * scale * f.aspect, y: h / 2 + (p.y - 0.5) * scale }) }
+  }
+
+  const draw = (f: Frame) => {
+    const s = seen.current
+    s.f = f
+    for (const right of [true, false]) {
+      const hand = f.hands.find((h) => h.right === right)
+      if (!hand) s.hands.delete(right)
+      else {
+        if (!s.hands.has(right)) s.hands.set(right, new Steady())
+        s.hands.get(right)!.push(hand.points, f.obs.t)
       }
     }
-    f.hands.forEach((hand) => lineHand(ctx[0], hand.points.map(map), unit, goodNow.current ? '#8ef0b4' : '#ffffff'))
+    if (!chalk.current || !s.w) return
+    const c = canvas(chalk.current)
+    const g = goodNow.current ? undefined : ghost?.()
+    if (!g) return
+    const { map, unit } = fit(f)
+    const right = !get().leftHanded
+    const hands = [g.main.map((p) => map(toImage(p, right, f.aspect, f.body)))]
+    if (g.other) hands.push(g.other.map((p) => map(toImage(p, !right, f.aspect, f.body))))
+    // An ink edge, so it shows on a white wall and on a dark shirt.
+    for (const [colour, grow] of [['#0f2747', 0.007], ['#ffffff', 0]] as const) {
+      c.fillStyle = c.strokeStyle = colour
+      hands.forEach((h) => solidHand(c, h, unit, grow))
+    }
   }
+
+  const running = wanted === 'on' && state.at === 'running'
+  useEffect(() => {
+    if (!running) return
+    const s = seen.current
+    const size = new ResizeObserver(([e]) => {
+      const dpr = Math.min(2, devicePixelRatio)
+      s.w = Math.round(e.contentRect.width * dpr)
+      s.h = Math.round(e.contentRect.height * dpr)
+    })
+    size.observe(box.current!)
+    let raf = 0
+    let empty = false
+    const tick = () => {
+      raf = requestAnimationFrame(tick)
+      if (!s.f || !s.w || !lines.current || (empty && !s.hands.size)) return
+      empty = !s.hands.size
+      const c = canvas(lines.current)
+      const { map, unit } = fit(s.f)
+      const now = performance.now() / 1000
+      s.hands.forEach((hand) => lineHand(c, hand.at(now).map(map), unit, goodNow.current ? '#8ef0b4' : '#ffffff'))
+    }
+    tick()
+    return () => {
+      cancelAnimationFrame(raf)
+      size.disconnect()
+      s.f = undefined
+      s.hands.clear()
+    }
+  }, [running])
 
   useEffect(() => {
     if (wanted !== 'on') return
@@ -120,7 +161,6 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
     }
   }, [wanted])
 
-  const running = wanted === 'on' && state.at === 'running'
   return (
     <div className="cam" data-small={small || undefined} data-good={good || undefined} data-running={running || undefined} data-left={leftHanded || undefined}>
       <div className="cam-view" ref={box}>

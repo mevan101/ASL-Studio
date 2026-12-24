@@ -64,7 +64,7 @@ export function SignerView(p: SignerProps) {
     const el = canvas.current!
     const v: View = {
       canvas: el, time: 0, playing: false, loop: true, speed: 1, yaw: 0, mirrored: false,
-      look: castOf('adults')[0].look, framing: 'bust', visible: false, idle: true, dirty: true,
+      look: castOf('adults')[0].look, framing: 'bust', visible: false, idle: true, dirty: true, size: { w: 0, h: 0 },
     }
     view.current = v
     let gone = false
@@ -81,7 +81,10 @@ export function SignerView(p: SignerProps) {
       v.visible = e.isIntersecting
       v.dirty = true
     }, { rootMargin: '120px' })
-    const size = new ResizeObserver(() => (v.dirty = true))
+    const size = new ResizeObserver(([e]) => {
+      v.size = { w: e.contentRect.width, h: e.contentRect.height }
+      v.dirty = true
+    })
     seen.observe(el)
     size.observe(el)
     return () => {

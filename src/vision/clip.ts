@@ -13,8 +13,9 @@ export class Clip {
     this.last = now
     while (this.shots.length && now - this.shots[0].at > Clip.SECONDS) this.spare.push(this.shots.shift()!.c)
     const c = this.spare.pop() ?? document.createElement('canvas')
-    c.width = 420
-    c.height = Math.round((420 * v.videoHeight) / v.videoWidth)
+    const h = Math.round((420 * v.videoHeight) / v.videoWidth)
+    // Setting a size, even the same one, throws the canvas away and makes a new one.
+    if (c.height !== h || c.width !== 420) Object.assign(c, { width: 420, height: h })
     c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
     this.shots.push({ at: now, c })
   }
