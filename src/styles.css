@@ -402,6 +402,49 @@ button.pick-card:active:not(:disabled) { transform: scale(0.98); }
 .game-big .game-text strong { font-size: clamp(2rem, 1rem + 2.6vw, 3.2rem); }
 .game-big .game-text { font-size: 1.15rem; }
 .game-big .signer { right: 0; width: 100%; height: 70%; }
+.games-first { grid-template-columns: 1fr; }
+.games-first .game-big { grid-row: auto; }
+.games-first .game-big .signer { right: 0; width: 52%; height: 96%; }
+.games-first .game-big .game-text { right: 50%; }
+.game-group { margin-top: 2.4rem; }
+.game-group h2 { margin-bottom: 1rem; }
+.game-group .games { grid-template-columns: repeat(auto-fit, minmax(212px, 1fr)); }
+
+/* ---- stories you steer, conversations, two players ---- */
+button.scene { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.scene b { font-weight: 650; }
+.quests { display: grid; align-content: start; gap: 0.6rem; width: min(100%, 860px); margin-inline: auto; padding-bottom: 2rem; }
+.quests .scenes { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.quests .scene-photo { background: rgb(255 255 255 / 0.5); }
+.quests .scene > span:not(.scene-photo) { color: var(--ink); }
+.trail { display: flex; flex: 1; flex-wrap: wrap; gap: 0.4rem; }
+.trail li { padding: 0.2rem 0.8rem; border-radius: 99px; background: rgb(255 255 255 / 0.55); font: 650 1rem/1.4 var(--display); }
+.journey { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; min-height: 0; padding-bottom: 1.2rem; }
+.journey-tell, .journey-pick { display: grid; grid-template-rows: minmax(220px, 1fr) auto auto; justify-items: center; gap: 0.8rem; min-height: 0; }
+.journey-pick { grid-template-rows: auto; align-content: center; justify-items: stretch; }
+.journey-pick:has(.cam) { grid-template-rows: auto auto minmax(200px, 1fr); align-content: stretch; }
+.journey-pick > .btn { justify-self: start; }
+.journey-signer { width: 100%; min-height: 0; border-radius: var(--r-l); background: rgb(255 255 255 / 0.4); overflow: hidden; }
+.journey-signer .signer { width: 100%; height: 100%; }
+.journey-say { min-height: 1.4em; font: 650 1.2rem/1.3 var(--display); text-align: center; }
+.journey-say[data-read] { font-size: clamp(1.3rem, 1rem + 1vw, 1.8rem); }
+.journey-end { display: grid; align-content: center; gap: 1rem; }
+.forks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.fork { display: grid; justify-items: center; gap: 0.1rem; transition: opacity 200ms; }
+.fork > button:first-child { display: grid; place-items: center; align-content: center; gap: 0.4rem; width: 100%; min-height: 110px; border: 0; border-radius: var(--r-l); background: #fff; color: var(--ink); font: 740 1.5rem/1.1 var(--display); cursor: pointer; transition: background-color 160ms, transform 160ms var(--out); }
+.fork > button:first-child:hover:not(:disabled) { background: var(--mist); }
+.fork > button:first-child:active:not(:disabled) { transform: scale(0.97); }
+.fork[data-on] > button:first-child { background: var(--good); color: #fff; }
+.fork[data-off] { opacity: 0.45; }
+h1.know { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.3rem); }
+.cards[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); align-self: center; height: min(100%, 25rem); }
+.odd-word { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem; background: #fff; font: 700 1.15rem/1.1 var(--display); }
+.odd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1.4rem; min-height: 56px; }
+.match.odd { grid-template-rows: auto minmax(0, 1fr) auto; }
+.pass-who { display: grid; place-items: center; align-self: center; width: 9rem; aspect-ratio: 1; border-radius: 50%; background: #fff; font: 800 5rem/1 var(--display); }
+.guess { display: grid; align-content: center; justify-items: center; gap: 1.4rem; width: min(100%, 720px); margin-inline: auto; padding-bottom: 1.5rem; }
+.guess h1 { text-align: center; }
+.guess .options[data-pictures] { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 460px); }
 .over { grid-template-rows: minmax(180px, 46vh) auto auto auto; align-content: center; justify-items: center; gap: 1rem; text-align: center; }
 .over .signer { min-height: 0; width: min(100%, 420px); border-radius: var(--r-l); background: rgb(255 255 255 / 0.4); }
 .rush { grid-template-columns: minmax(0, 1fr) 190px; grid-template-rows: auto minmax(0, 1fr); gap: 1rem; padding-bottom: 1.5rem; }
@@ -623,6 +666,19 @@ html:is([data-age='kids'], [data-age='seniors']) .scenes { grid-template-columns
   .rush { grid-template-columns: 1fr; grid-template-rows: auto minmax(300px, 1fr) auto; }
   .rush-side { flex-direction: row; align-items: center; }
   .rush-side .signer { width: 110px; height: 110px; }
+  .journey { grid-template-columns: 1fr; grid-auto-rows: max-content; gap: 1rem; }
+  .journey-tell { grid-template-rows: 34dvh auto auto; }
+  .journey:has(.cam) .journey-tell { grid-template-rows: 23dvh auto auto; gap: 0.5rem; }
+  .journey-pick:has(.cam) { grid-template-rows: auto auto 33dvh; gap: 0.5rem; }
+  .fork > button:first-child { min-height: 100px; padding-block: 0.6rem; font-size: 1.3rem; }
+  .game-group .game .signer { height: 52%; }
+  .journey-bar { flex-wrap: nowrap; gap: 0.5rem; }
+  .journey-bar .btn { min-height: 44px; padding-inline: 0.8rem; font-size: 1rem; white-space: nowrap; }
+  .cards[data-n='3'] { grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; }
+  .cards[data-n='3'] li { grid-column: span 2; }
+  .cards[data-n='3'] li:last-child { grid-column: 2 / span 2; }
+  .games-first .game-big .signer { width: 70%; height: 46%; right: -14%; }
+  .games-first .game-big .game-text { right: 1.5rem; }
   .copycat-tap { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 1fr) auto; }
   .mirror { grid-template-columns: 1fr; }
   .mirror .cam { height: 56dvh; }
@@ -635,7 +691,7 @@ html:is([data-age='kids'], [data-age='seniors']) .scenes { grid-template-columns
   .applause-cast canvas:is(:first-child, :last-child) { display: none; }
 }
 @media (max-width: 560px) {
-  .games { grid-template-columns: 1fr; grid-auto-rows: 270px; }
+  .games, .game-group .games { grid-template-columns: 1fr; grid-auto-rows: 270px; }
   .game-big { grid-column: auto; }
   .game-big .game-text { right: 1.5rem; }
   .game-big .signer { width: 82%; height: 56%; right: -14%; }
@@ -671,4 +727,24 @@ html:is([data-age='kids'], [data-age='seniors']) .scenes { grid-template-columns
 }
 @media (forced-colors: active) {
   .btn, .choice button[aria-pressed='true'], .print[data-next] { border: 2px solid; }
+}
+/* Five games in a group: two wide, three below, so no card is cramped or left alone. */
+@media (min-width: 901px) {
+  .game-group .games:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .game-group .games:has(> :nth-child(5):last-child) > li { grid-column: span 2; }
+  .game-group .games:has(> :nth-child(5):last-child) > li:nth-child(-n + 2) { grid-column: span 3; }
+}
+
+/* The learner has to see the camera and the words at the same time. */
+@media (max-width: 900px), (max-height: 520px) {
+  .journey:has(.cam) h1 { font-size: 1.2rem; }
+  .journey:has(.cam) .journey-say { font-size: 1.1rem; }
+  .journey:has(.cam) .fork > button:first-child { display: flex; justify-content: center; min-height: 48px; font-size: 1.2rem; border-radius: var(--r-m); }
+  .journey:has(.cam) .fork > button svg { width: 28px; height: 28px; }
+  .journey:has(.cam) .fork .btn { min-height: 44px; font-size: 1rem; }
+}
+@media (max-height: 520px) {
+  .journey { padding-bottom: 0.4rem; }
+  .journey-tell { grid-template-rows: minmax(120px, 1fr) auto auto; gap: 0.4rem; }
+  .journey-pick:has(.cam) { grid-template-rows: auto auto minmax(150px, 1fr); gap: 0.4rem; }
 }

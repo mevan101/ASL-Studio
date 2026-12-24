@@ -17,7 +17,7 @@ import { Player } from './Lesson'
 
 const spelled = (id: string) => ['letters', 'numbers', 'space'].includes(SIGNS[id].topic)
 /** Signs the learner has met, topped up with easy ones. */
-function deckOf(n: number, r: () => number, ok: (id: string) => boolean = () => true) {
+export function deckOf(n: number, r: () => number, ok: (id: string) => boolean = () => true) {
   const known = Object.keys(get().memory).filter((s) => SIGNS[s] && !spelled(s) && ok(s))
   const all = (get().age === 'kids' ? KIDS.flatMap((u) => u.lessons.flatMap((l) => l.signs)) : SIGN_LIST.map((s) => s.id)).filter((s) => !spelled(s) && ok(s) && !known.includes(s))
   return [...shuffle(known, r), ...shuffle(all, r)].slice(0, n)

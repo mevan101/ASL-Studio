@@ -57,6 +57,27 @@ export function EnglishQuiz({ ex, settle }: ExerciseProps<'english'>) {
   )
 }
 
+/** How things are done among signers. The signer waits; there is nothing to copy. */
+export function KnowQuiz({ ex, settle, result }: ExerciseProps<'know'>) {
+  const [picked, setPicked] = useState<string>()
+  const { q, right, why } = ex.know
+  return (
+    <div className="split split-quiz">
+      <div className="viewer"><SignerView signs={result ? [result.right ? 'yes' : 'no'] : undefined} label={result ? 'The signer, answering' : 'The signer, waiting for your answer'} /></div>
+      <div className="split-text">
+        <h1 className="know">{q}</h1>
+        <Options
+          label="Answers" answer={right} picked={picked} list={ex.options.map((o) => ({ id: o, label: o }))}
+          onPick={(o) => {
+            setPicked(o)
+            settle({ right: o === right, title: right, detail: why })
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
 /** Watch a very short story, then answer about it. */
 export function StoryTime({ ex, settle, result }: ExerciseProps<'story'>) {
   const { story } = ex

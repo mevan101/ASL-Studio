@@ -1,6 +1,6 @@
 # What is wrong with ASL Studio
 
-A blunt review of our own app, written on 24 December 2026 against version 1 and updated for version 3. Each point says what we did about it. The worst problems are first, and the worst one is still open.
+A blunt review of our own app, written on 24 December 2026 against version 1 and updated with every change since. Each point says what we did about it. The worst problems are first, and the worst one is still open.
 
 ## Still broken
 
@@ -36,7 +36,7 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 
 | | Kids | Teens | Adults | Seniors |
 | --- | --- | --- | --- | --- |
-| Path | 41 short lessons, animals early | Full course | Full course | Full course |
+| Path | 46 short lessons, animals early | Full course | Full course | Full course |
 | Signer speed | 80% | 100% | 100% | 70% |
 | Coach | Lenient | Standard | Standard | Lenient |
 | Games | Animal Parade, no clock | Daily Five, timed games | Daily Five, timed games | Hand warm-up, no clock |
@@ -48,21 +48,29 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 *Now:* it checks that the hand really goes round, and accepts 9.
 
 **12. Everything looked and felt the same.** Copy, quiz, copy, quiz, and nothing for the ears of people who wanted that.
-*Now:* four more games, stories, idioms, and optional sound. *Still thin:* the new games test recognising signs more than holding a conversation.
+*Now:* four more games, stories, idioms, and optional sound. Then four more: a story that goes where you sign, questions to answer, an odd one out, and a game for two people. *Still thin:* you pick from two or three answers. Nothing here is a free conversation.
 
 ## New in version 3, and what worries us about it
 
 - **We added 77 signs before anybody Deaf checked the first 249.** Our own list below said to do that the other way round. More words were what learners asked for, but it makes the review bigger, not smaller.
 - **Idioms are the riskiest thing here.** They are slang, they vary, and tone decides whether TRAIN GONE is a joke or an insult. We kept seven, and each says when to use it.
 - **Sound can become a crutch.** Somebody who always hears the word may stop reading the hands. That is why it starts switched off and never speaks before you answer.
-- **The voice depends on your device.** Some computers have no offline voice at all, and then you only get tones.
+- **The voice is still a computer.** It sounds natural, but every line is recorded once, so it says a sentence the same way each time. It needs a connection the first time you hear a line.
 - **Coach accuracy on the new signs is lower** than on the old ones: 60% of fluent signers' clips, against 71%.
+
+## New games and lessons, and what worries us about them
+
+- **No new signs, on purpose.** The new lessons, stories and games reuse the 326 signs we have, because nobody Deaf has checked those yet. The sentences are new, and they need the same check.
+- **The lessons on Deaf manners were written from the outside.** We took them from [Lifeprint](https://www.lifeprint.com/), the [National Association of the Deaf](https://www.nad.org/) and [Gallaudet University](https://gallaudet.edu/). People differ, and a multiple-choice question makes manners look simpler than they are.
+- **Black ASL gets one question.** It deserves lessons made by Black Deaf signers. Ours only says that it exists and is not "wrong ASL".
+- **The first draft of the dog story sent children the wrong way.** Signing HOUSE took them to the tree. Now a test signs every fork of every story, for each age and either hand. That test uses our own 3D signer, not real people.
+- **Sixteen games is a lot to choose from.** They are now grouped by what you feel like doing. Nobody outside the project has told us whether that helps.
 
 ## Smaller complaints
 
-- Some lessons have 25 steps. That is too long for a "short session".
+- Long lessons went from 25 steps to 21 at most, and half have 11 or fewer. The alphabet lessons are still the longest.
 - The lesson pattern repeats. By lesson 30 you can feel the machine.
-- There is one version of each sign. Real ASL varies by region, age and community, and Black ASL is not mentioned anywhere in the lessons.
+- There is one version of each sign. Real ASL varies by region, age and community, and the lessons say so but do not show it.
 - Our "facial expressions" are eyebrows and a head-shake. Mouth movements, eye gaze and role shift are missing.
 - MediaPipe's hand model is a large first download on a slow phone.
 - One language. BSL is a different language with its own grammar and a two-handed alphabet, so it needs its own course, not a word swap.

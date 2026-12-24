@@ -8,6 +8,13 @@ export interface Note {
   show?: string[]
   faces?: Sentence['faces']
 }
+/** A question about Deaf life, not about a sign. */
+export interface Know {
+  q: string
+  right: string
+  not: [string, string]
+  why: string
+}
 /** Something signed, and what it means. */
 export interface Line {
   signs: string[]
@@ -34,6 +41,8 @@ export interface Lesson {
   /** ASL idioms to understand, and English ones to put into ASL (see idioms.ts). */
   idioms?: string[]
   english?: string[]
+  /** How to behave among signers. */
+  know?: Know[]
 }
 export interface Unit {
   id: string
@@ -109,7 +118,30 @@ export const SENTENCES: Record<string, Sentence> = Object.fromEntries([
     { from: 0, to: 1, face: TOPIC, label: 'Brows up: if' }, { from: 2, to: 5, face: NO, label: 'Head shake: not' }]),
   S('dog_big', 'your dog big', 'Your dog is big.', ['My dog is small.', 'Is your cat new?']),
   S('sign_practice', 'sign hard me practice', 'Signing is hard. I practise.', ['Signing is easy for me.', 'I teach signing.'], [topic()]),
+  S('cafe_order', 'me want coffee with milk please', "I'd like a coffee with milk, please.", ["I don't want any milk.", 'Do you have coffee and tea?']),
+  S('cafe_which', 'cookie bread you want which', 'A cookie or bread: which do you want?', ['I want a cookie and bread.', 'Where are the cookies?'], wh(5)),
+  S('cafe_hot', 'careful coffee hot', 'Careful, the coffee is hot.', ['The coffee is cold again.', 'I like hot coffee.']),
+  S('lost_store', 'excuse_me store where', 'Excuse me, where is the store?', ['Sorry, the store is closed.', 'Which store do you like?'], [{ from: 1, to: 2, face: WH, label: 'Brows down: open question' }]),
+  S('lost_walk', 'store me can walk', 'I can walk to the store.', ["I can't find the store.", 'You can drive to the store.'], [topic()]),
+  S('lost_phone', 'me need phone my friend', 'I need to call my friend.', ['My friend needs a phone.', 'I called my friend yesterday.']),
+  S('visit_welcome', 'welcome come sit', 'Welcome! Come in and sit down.', ['Goodbye, come again.', 'Stop, wait at the door.']),
+  S('visit_drink', 'you want drink what', 'What would you like to drink?', ['Do you want to eat?', 'Who wants a drink?'], wh(4)),
+  S('visit_again', 'again come please', 'Please come again.', ['Please go home.', 'Say that again, please.']),
+  S('sick_home', 'today me sick stay home', "I'm sick today. I'm staying home.", ['I was sick at school yesterday.', "I'm going home to eat."]),
+  S('sick_need', 'you need what', 'What do you need?', ['Who needs help?', 'Do you want this?'], wh(3)),
+  S('sick_better', 'tomorrow me feel better', "I'll feel better tomorrow.", ['I felt better yesterday.', 'Tomorrow is better for me.']),
+  S('news_work', 'work finish me happy', "Work is finished. I'm happy.", ['I am happy at work.', 'I have more work.'], [topic()]),
+  S('news_baby', 'my sister have baby', 'My sister has a baby.', ['My sister was a baby.', 'My brother has a baby.']),
+  S('news_new', 'my brother have new house', 'My brother has a new house.', ['My brother works at home.', "My brother's house is old."]),
+  S('plan_busy', 'tomorrow you busy', 'Are you busy tomorrow?', ['You were busy yesterday.', "I'm busy tomorrow."], yn(3)),
+  S('plan_which', 'movie game you want which', 'A movie or a game: which do you want?', ['Do you like the movie?', 'I want to play a game.'], wh(5)),
+  S('plan_maybe', 'maybe me come later', "Maybe I'll come later.", ["I'm coming now.", 'Maybe you can come later.']),
   // Two- and three-sign sentences for the children's path.
+  S('kid_big', 'my dog big', 'My dog is big.', ['My dog is small.', 'My cat is big.']),
+  S('kid_where', 'my cookie where', 'Where is my cookie?', ['Is this your cookie?', 'I ate a cookie.'], wh(3)),
+  S('kid_read', 'me like book', 'I like books.', ['I like school.', 'You have a book.']),
+  S('kid_give', 'cookie give_me please', 'Please give me a cookie.', ['I will give you a cookie.', 'No more cookies.']),
+  S('kid_water', 'me thirsty want water', "I'm thirsty. I want some water.", ["I'm hungry. I want bread.", 'The water is cold.']),
   S('kid_banana', 'me want banana', 'I want a banana.', ['I want an apple.', 'Do you want a banana?']),
   S('kid_milk', 'more milk please', 'More milk, please.', ['No more water.', 'Milk, thank you.']),
   S('kid_ice', 'me like ice_cream', 'I like ice cream.', ['I want candy.', 'Do you like ice cream?']),
@@ -207,6 +239,35 @@ export const COURSE: Unit[] = [
         title: 'Deaf with a capital D', body: 'Many Deaf people see themselves as a community with its own language and culture, not as people with a problem to fix. ASL is the heart of it.', show: ['deaf'] } },
       { id: 'people-5', title: 'Aunts, uncles, cousins', signs: ['aunt', 'uncle', 'cousin'] },
       { id: 'people-6', title: 'Married with children', signs: ['marry', 'husband', 'wife', 'son', 'daughter'], sentences: ['aunt_married'] },
+    ],
+  },
+  {
+    id: 'culture', title: 'Good company', level: 'beginner', paper: 'pink', about: 'How to get attention, where to look, and what not to do.',
+    lessons: [
+      { id: 'culture-1', title: 'Getting attention', signs: [], sentences: ['nice_meet'], note: {
+        title: 'You cannot call a name', body: 'Wave where they can see it, or tap a shoulder gently with your fingertips. In a crowd, somebody closer can pass the wave on.', show: ['hello'] }, know: [
+        { q: 'Your Deaf friend is looking the other way, right beside you. What do you do?', right: 'Tap their shoulder gently', not: ['Shout their name', 'Snap your fingers'], why: 'Two light taps with your fingertips, not a poke. Snapping fingers is rude.' },
+        { q: 'They are across the room, facing you. How do you get their attention?', right: 'Wave until they see you', not: ['Clap loudly', 'Throw something soft'], why: 'A small wave in their line of sight is enough. Waving wildly in somebody’s face is rude.' },
+        { q: 'The lights in the room go off and on, twice. What does it mean?', right: 'Everybody, look here please', not: ['Time to go home', 'The power is broken'], why: 'It gets a whole room to look. Leave it to the hosts while you are new: fast or repeated flashing can mean an emergency.' },
+      ] },
+      { id: 'culture-2', title: 'Keep your eyes up', signs: [], sentences: ['mother_deaf'], note: {
+        title: 'Looking is listening', body: 'Watch the face, not the hands. You will still see the hands. Looking away while somebody signs is like covering your ears.', show: ['you', 'me'] }, know: [
+        { q: 'Where do you look when somebody signs to you?', right: 'At their face', not: ['At their hands', 'At the floor, to think'], why: 'The face carries the grammar. You see the hands well enough around it.' },
+        { q: 'Two people are signing across a hallway. You need to get past.', right: 'Walk through without stopping', not: ['Wait until they finish', 'Duck and ask each of them first'], why: 'A quick EXCUSE ME while you walk is polite. Stopping between them blocks the view for longer.' },
+        { q: 'You did not understand a word of it. Now what?', right: 'Say so, and ask them to repeat', not: ['Smile and nod', 'Look away'], why: 'Everybody gets lost sometimes. Pretending is what makes it awkward.' },
+      ] },
+      { id: 'culture-3', title: 'Names and manners', signs: [], sentences: ['friend_hearing'], note: {
+        title: 'Your name sign is a gift', body: 'A name sign is given to you by Deaf people who know you. Until then, spell your name. Do not make one up.', show: ['my', 'name', 'letter_s', 'letter_a', 'letter_m'] }, know: [
+        { q: 'You want a name sign. How do you get one?', right: 'A Deaf person gives you one', not: ['Pick one you like', 'Use the first letter of your name'], why: 'It comes from the community, often after they know you a little.' },
+        { q: 'You talk with a Deaf person through an interpreter. Who do you look at?', right: 'The Deaf person', not: ['The interpreter', 'Whoever is talking'], why: 'You are talking with the Deaf person, so say “you”, not “tell her that”.' },
+        { q: 'Which words do most Deaf people prefer?', right: 'Deaf, or hard of hearing', not: ['Hearing-impaired', 'Deaf-mute'], why: 'The National Association of the Deaf explains that “impaired” says something is broken. People differ, so ask.' },
+      ] },
+      { id: 'culture-4', title: 'More than one way to sign', signs: [], sentences: ['mother_deaf', 'friend_hearing'], note: {
+        title: 'Your teacher signs it differently?', body: 'Good. Signs change with region, age and community, just like accents. This app shows one version. Use the one people around you use.', show: ['deaf', 'sign'] }, know: [
+        { q: 'Is there one sign language for the whole world?', right: 'No, there are many', not: ['Yes, everybody uses ASL', 'Yes, but with accents'], why: 'British Sign Language and ASL, for example, are different languages with different alphabets.' },
+        { q: 'Black ASL grew in the segregated schools of the American South. What is it?', right: 'A variety of ASL with its own style', not: ['Slang for young people', 'ASL signed wrongly'], why: 'Researchers at Gallaudet University found more two-handed signs and a larger signing space. It is still used today.' },
+        { q: 'Is ASL English on the hands?', right: 'No, it has its own grammar', not: ['Yes, word for word', 'Yes, but without small words'], why: 'Word order, faces and space do work that English does with extra words.' },
+      ] },
     ],
   },
   {
@@ -355,6 +416,18 @@ export const COURSE: Unit[] = [
       { id: 'glue-2', title: 'Always, sometimes, never', signs: ['always', 'sometimes', 'never'], sentences: ['coffee_never', 'happy_always'] },
       { id: 'glue-3', title: 'Maybe, an idea', signs: ['maybe', 'idea'], sentences: ['idea_have'] },
       { id: 'glue-4', title: 'Can you keep a secret?', signs: ['true', 'promise', 'secret', 'patient'], sentences: ['promise_true'] },
+    ],
+  },
+  {
+    id: 'real', title: 'Real moments', level: 'intermediate', paper: 'sky', about: 'Signs you already know, in places where you need them.',
+    lessons: [
+      { id: 'real-1', title: 'At the café', signs: [], sentences: ['cafe_order', 'cafe_which', 'cafe_hot'], note: {
+        title: 'No new signs from here', body: 'You know every sign in these lessons. The new part is putting them together and catching them in a sentence.', show: ['coffee', 'with', 'milk'] } },
+      { id: 'real-2', title: 'Lost in town', signs: [], sentences: ['lost_store', 'lost_walk', 'lost_phone'] },
+      { id: 'real-3', title: 'A friend comes over', signs: [], sentences: ['visit_welcome', 'visit_drink', 'visit_again'] },
+      { id: 'real-4', title: 'A sick day', signs: [], sentences: ['sick_home', 'sick_need', 'sick_better'] },
+      { id: 'real-5', title: 'Good news', signs: [], sentences: ['news_work', 'news_baby', 'news_new'] },
+      { id: 'real-6', title: 'Making plans', signs: [], sentences: ['plan_busy', 'plan_which', 'plan_maybe'] },
     ],
   },
   {

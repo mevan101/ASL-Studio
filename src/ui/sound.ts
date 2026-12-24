@@ -1,62 +1,86 @@
-import { useSyncExternalStore } from 'react'
-import { get, mode, type Profile, set } from '../state/store'
+import { voiceFile } from '../core/voice'
+import { get, type Profile, set } from '../state/store'
 
 /**
  * Optional sound. ASL needs none, so it starts switched off, nothing in the app depends on
- * it, and it never says an answer before the learner has given one. Everything is made on
- * the device: the browser's own voices, and a few short tones.
+ * it, and it never says an answer before the learner has given one. The words are recordings
+ * served with the app (see scripts/voice.py), so everybody hears the same voice and nothing
+ * is sent anywhere. The short tones are made on the device.
  */
 export type Sound = Profile['sound']
 
-// ---- voices ----
-const synth = typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis
-let voices: SpeechSynthesisVoice[] = []
-const subs = new Set<() => void>()
-/** Voices arrive late in most browsers, and some systems have none. */
-function load() {
-  voices = synth?.getVoices().filter((v) => /^en\b/i.test(v.lang.replace('_', '-'))) ?? []
-  subs.forEach((f) => f())
+let audio: AudioContext | undefined
+/** Browsers keep this silent until the first tap, so every use tries to wake it. */
+function context() {
+  audio ??= new AudioContext()
+  if (audio.state !== 'running') void audio.resume().catch(() => {})
+  return audio
 }
-load()
-synth?.addEventListener?.('voiceschanged', load)
-export const useVoices = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => voices, () => voices)
+// Somebody who left sound on last time: Safari only wakes audio from inside a tap.
+if (typeof window !== 'undefined') {
+  addEventListener('pointerup', () => {
+    if (get().sound !== 'off') try { context() } catch { /* no audio on this device */ }
+  })
+}
 
-/** Voices that work offline first: they also keep the text on this device. */
-const best = () =>
-  [...voices].sort((a, b) => rank(b) - rank(a))[0]
-const rank = (v: SpeechSynthesisVoice) => (v.localService ? 4 : 0) + (/^en[-_]US/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0)
-
-/** Only voices that run on this device; a remote one would send the words to a server. */
-export const canSpeak = () => !!synth && !!best()?.localService
-
-function utter(text: string) {
-  const voice = best()
-  if (!synth || !voice?.localService) return
-  synth.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  u.voice = voice
-  u.lang = voice.lang
-  u.rate = mode().speed < 1 ? 0.8 : 0.95
-  synth.speak(u)
+// ---- voice ----
+const clips = new Map<string, Promise<AudioBuffer>>()
+function clip(text: string) {
+  const file = voiceFile(text)
+  let c = clips.get(file)
+  if (!c) {
+    c = fetch(`./voice/${file}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`No recording of "${text}"`))))
+      .then((b) => context().decodeAudioData(b))
+    // Offline for a moment is no reason to stay silent for good.
+    c.catch(() => clips.delete(file))
+    clips.set(file, c)
+  }
+  return c
+}
+let playing: AudioBufferSourceNode | undefined
+/** Counts requests, so a slow download never talks over something newer. */
+let turn = 0
+export const hush = () => {
+  turn++
+  playing?.stop()
+  playing = undefined
+}
+async function utter(text: string) {
+  hush()
+  const mine = turn
+  try {
+    const ctx = context()
+    const buffer = await clip(text)
+    if (mine !== turn) return
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.connect(ctx.destination)
+    src.onended = () => {
+      if (playing === src) playing = undefined
+    }
+    src.start()
+    playing = src
+  } catch {
+    /* no audio, or no connection: the words are on the screen as well */
+  }
 }
 /** Say it if the learner has switched sound on. */
 export const say = (text: string) => {
-  if (get().sound !== 'off') utter(text.replace(/\s*\(.*?\)/g, ''))
+  if (get().sound !== 'off') void utter(text)
 }
 /** The learner pressed a button that says "say it out loud". */
-export const sayNow = utter
+export const sayNow = (text: string) => void utter(text)
 let coached = 0
 /** The coach's hint, spoken, so you can keep your eyes on your hands. Never more than one every four seconds. */
 export const sayHint = (text: string) => {
   const p = get()
-  if (p.sound === 'off' || !p.hints || !text || Date.now() - coached < 4000 || synth?.speaking) return
+  if (p.sound === 'off' || !p.hints || !text || playing || Date.now() - coached < 4000) return
   coached = Date.now()
-  utter(text)
+  void utter(text)
 }
-export const hush = () => synth?.cancel()
 
 // ---- tones ----
-let audio: AudioContext | undefined
 const NOTES = {
   tick: [[660, 0, 0.05]],
   go: [[990, 0, 0.12]],
@@ -67,8 +91,7 @@ const NOTES = {
 export function tone(name: keyof typeof NOTES) {
   if (get().sound !== 'all') return
   try {
-    audio ??= new AudioContext()
-    void audio.resume()
+    const audio = context()
     for (const [hz, at, long] of NOTES[name]) {
       const t = audio.currentTime + at
       const o = audio.createOscillator()
