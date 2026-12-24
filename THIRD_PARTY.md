@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | MediaPipe Tasks Vision, Hand Landmarker and Face Landmarker models (Google) | `public/models/`, `@mediapipe/tasks-vision` | Apache-2.0 |
 | Generic hand model from WebXR Input Profiles (© Amazon) | `public/hands/right.glb` | MIT |
+| Spoken words, recorded with the Kokoro-82M voice model (hexgrad) | `public/voice/`, made by `scripts/voice.py` | Apache-2.0 |
 | three.js | npm | MIT |
 | React | npm | MIT |
 | Phosphor Icons | npm | MIT |

@@ -2,7 +2,7 @@ import { Check, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Coach } from '../core/grade'
 import type { Exercise } from '../data/exercises'
-import { buildReview, distractors, rng, shuffle } from '../data/exercises'
+import { ASKS, buildReview, distractors, rng, shuffle } from '../data/exercises'
 import { scoreShape, SHAPES } from '../core/shapes'
 import { K, timeline, type Sign } from '../core/sign'
 import { KIDS } from '../data/paths'
@@ -20,6 +20,7 @@ import { say as speak, tone } from '../ui/sound'
 import type { Frame } from '../vision/tracker'
 import { Player } from './Lesson'
 import { Beat, Match, Spot, StoryPlayer } from './MoreGames'
+import { Charades, Odd, Quests, QuickAnswer } from './PlayGames'
 import { CALM, GAMES } from './Practice'
 
 export function Game({ id }: { id: string }) {
@@ -35,6 +36,10 @@ export function Game({ id }: { id: string }) {
     case 'match': return <Match key={round} again={again} />
     case 'beat': return <Beat key={round} again={again} />
     case 'spot': return <Spot key={round} again={again} />
+    case 'quest': return <Quests key={round} again={again} />
+    case 'answer': return <QuickAnswer key={round} again={again} />
+    case 'odd': return <Odd key={round} again={again} />
+    case 'charades': return <Charades key={round} again={again} />
     case 'story': return <StoryPlayer />
     case 'daily': return <Daily />
     case 'warmup': return <Warmup key={round} />
@@ -53,12 +58,6 @@ function Single({ id }: { id: string }) {
   const [ex] = useState((): Exercise[] => [{ kind: 'watch', sign: id }, { kind: 'sign', sign: id, recall: true }])
   return <Player exercises={ex} title={word(SIGNS[id])} paper="turquoise" cast={1} home={`dictionary/${id}`} />
 }
-const ASKS: [string, 'up' | 'down', string][] = [
-  ['Are you tired?', 'up', 'you tired'], ['Who is your teacher?', 'down', 'your teach person who'], ['Do you want water?', 'up', 'you want water'],
-  ['Why are you sad?', 'down', 'you sad why'], ['Is your family Deaf?', 'up', 'your family deaf'], ['Where is the bathroom?', 'down', 'bathroom where'],
-  ['Do you like school?', 'up', 'school you like'], ['When is the party?', 'down', 'when'], ['Can you help me?', 'up', 'can help_me'],
-  ['Which one do you want?', 'down', 'you want which'], ['Are you cold?', 'up', 'you cold'], ['What is your name?', 'down', 'your name what'],
-]
 function Brows() {
   const [ex] = useState((): Exercise[] => shuffle(ASKS, rng(Date.now() % 1e9)).filter(([, , s]) => s !== 'when').slice(0, 8).map(([en, want, s]) => ({ kind: 'face', en, want, signs: s.split(' ') })))
   return <Player exercises={ex} title="Question Face" paper="leaf" cast={0} home="practice" />

@@ -27,8 +27,8 @@ Rules we keep: nothing depends on sound, everything you can hear you can also se
 | Idea | Possible? | What we did |
 | --- | --- | --- |
 | Character shows a sign, then practises with you | Yes | Watch, Together, On your own |
-| Spoken words, free and without an account | Yes, with the voices already on your device | Off by default. We only use voices that work offline, so no text leaves the device. Some devices have none and then only play tones. |
-| The same nice voice for everybody | Not for free and private | The voice depends on your device |
+| Spoken words, free and without an account | Yes | Off by default. Every line is recorded in advance and served with the app, so no text leaves the device. |
+| The same nice voice for everybody | Yes | One warm voice from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model. It is a computer voice, not a person. |
 | More letters | No. The ASL alphabet has 26 | Double letters, longer names, and the numbers up to 20 |
 | ASL idioms | Yes, a few | Seven, each checked against more than one source, explained in our own words |
 | English idioms word for word | No. They make no sense in ASL | Eight, signed by their meaning |

@@ -1,5 +1,5 @@
 import type { Param } from '../core/grade'
-import { CHANGES, type Lesson, type Note, type Sentence, SENTENCES } from './course'
+import { CHANGES, type Know, type Lesson, type Note, type Sentence, SENTENCES } from './course'
 import { ENGLISH_IDIOM, IDIOM } from './idioms'
 import { SIGN_LIST, SIGNS } from './signs'
 import type { Story } from './stories'
@@ -22,6 +22,8 @@ export type Exercise =
   | { kind: 'idiom'; id: string; options: string[] }
   /** Put an English idiom into ASL. */
   | { kind: 'english'; id: string; options: string[] }
+  /** About Deaf life: what would you do? */
+  | { kind: 'know'; know: Know; options: string[] }
   | { kind: 'story'; story: Story; seed: number }
   | { kind: 'face'; en: string; want: 'up' | 'down'; signs: string[] }
 
@@ -67,11 +69,19 @@ export function order(s: Sentence, r: Rng): Exercise {
   if (s.signs.every((x, i) => tiles[i] === x)) tiles = [...tiles.slice(1), tiles[0]]
   return { kind: 'order', sentence: s, tiles }
 }
-const FACES: Extract<Exercise, { kind: 'face' }>[] = [
+export const FACES: Extract<Exercise, { kind: 'face' }>[] = [
   { kind: 'face', en: 'Are you hot?', want: 'up', signs: ['you', 'hot'] },
   { kind: 'face', en: 'Where is home?', want: 'down', signs: ['home', 'where'] },
   { kind: 'face', en: 'Do you like milk?', want: 'up', signs: ['milk', 'you', 'like'] },
   { kind: 'face', en: 'Who is that?', want: 'down', signs: ['there', 'who'] },
+]
+
+/** Question Face, the game: does it want brows up or down? */
+export const ASKS: [string, 'up' | 'down', string][] = [
+  ['Are you tired?', 'up', 'you tired'], ['Who is your teacher?', 'down', 'your teach person who'], ['Do you want water?', 'up', 'you want water'],
+  ['Why are you sad?', 'down', 'you sad why'], ['Is your family Deaf?', 'up', 'your family deaf'], ['Where is the bathroom?', 'down', 'bathroom where'],
+  ['Do you like school?', 'up', 'school you like'], ['When is the party?', 'down', 'when'], ['Can you help me?', 'up', 'can help_me'],
+  ['Which one do you want?', 'down', 'you want which'], ['Are you cold?', 'up', 'you cold'], ['What is your name?', 'down', 'your name what'],
 ]
 
 /** Three signs, one thing at a time, nothing to read but the word itself. */
@@ -93,21 +103,25 @@ export function buildLesson(l: Lesson, seed: number): Exercise[] {
   const groups: string[][] = []
   for (let i = 0; i < l.signs.length; i += 2) groups.push(l.signs.slice(i, i + 2))
   if (groups.length > 1 && groups[groups.length - 1].length === 1) groups[groups.length - 2].push(...groups.pop()!)
+  let asked = 0
   groups.forEach((g) => {
     g.forEach((id) => {
       out.push({ kind: 'watch', sign: id })
       out.push({ kind: 'sign', sign: id, recall: false })
     })
-    shuffle(g, r).slice(0, 2).forEach((id, i) => out.push(i % 2 ? pick(id, r, l.signs) : meaning(id, r, l.signs)))
+    // Long lessons ask once per group, short ones twice, so none of them drags on.
+    shuffle(g, r).slice(0, groups.length > 1 ? 1 : 2).forEach((id) => out.push((asked++ % 2 ? pick : meaning)(id, r, l.signs)))
   })
+  l.know?.forEach((know) => out.push({ kind: 'know', know, options: shuffle([know.right, ...know.not], r) }))
   const change = shuffle(CHANGES.filter(([a, b]) => l.signs.includes(a) && (l.signs.includes(b) || l.signs.length < 4)), r)[0]
   if (change) out.push({ kind: 'change', a: change[0], b: change[1], answer: change[2] })
   if (l.faceDrill) out.push(...FACES)
   l.words?.forEach((word, i) => out.push(i % 2 ? { kind: 'spell', word } : { kind: 'read', word }))
+  let puzzles = l.signs.length ? 1 : 3
   l.sentences?.forEach((id) => {
     const s = SENTENCES[id]
     out.push({ kind: 'sentence', sentence: s, options: shuffle([s.en, ...s.not], r) })
-    if (s.signs.length > 2) out.push(order(s, r))
+    if (s.signs.length > 2 && puzzles-- > 0) out.push(order(s, r))
   })
   // One sentence a lesson is signed from start to finish.
   const whole = l.sentences?.map((id) => SENTENCES[id]).filter((s) => s.signs.length > 1 && s.signs.length < 6)
@@ -121,7 +135,7 @@ export function buildLesson(l: Lesson, seed: number): Exercise[] {
   const say = shuffle([...(l.idioms ?? []).map((id) => IDIOM[id]), ...(l.english ?? []).map((id) => ENGLISH_IDIOM[id])], r).slice(0, 2)
   if (!l.signs.length) say.forEach((x) => out.push({ kind: 'perform', sentence: { id: x.id, signs: x.signs, en: x.en, not: x.not, faces: x.faces } }))
   // End from memory.
-  shuffle(l.signs, r).slice(0, 2).forEach((id) => out.push({ kind: 'sign', sign: id, recall: true }))
+  shuffle(l.signs, r).slice(0, l.signs.length > 4 ? 1 : 2).forEach((id) => out.push({ kind: 'sign', sign: id, recall: true }))
   return out
 }
 

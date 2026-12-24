@@ -106,7 +106,7 @@ const NAMES: Record<Place, string> = {
   sideChest: 'your chest', farChest: 'your heart', belly: 'your belly', front: 'the space in front of you', center: 'the space in front of you',
   low: 'waist height', beside: 'the space beside your head',
 }
-const PARTS: Record<Part, string> = {
+export const PARTS: Record<Part, string> = {
   palm: 'palm', back: 'back of your hand', wrist: 'wrist', heel: 'heel of your hand', side: 'index side', edge: 'pinky side',
   knuckles: 'knuckles', tips: 'fingertips', index: 'index fingertip', middle: 'middle fingertip', pinky: 'pinky tip', thumb: 'thumb tip',
 }

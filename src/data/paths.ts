@@ -42,12 +42,15 @@ export const KIDS: Unit[] = [
   kid('bedtime', 'Bedtime', 'Wash, sleep, good night.', 'turquoise', [
     ['Getting ready', 'wash bathroom help'], ['Clothes', 'clothes shoes'], ['Good night', 'bed sleep night'],
   ]),
+  kid('more', 'Say more', 'Two signs are good. Three are a sentence.', 'sky', [
+    ['Big and small', 'big small same', ['kid_big']], ['Where is it?', 'where who what', ['kid_where']], ['Book time', 'book read school', ['kid_read']], ['Give me some', 'give_me give_you egg', ['kid_give']], ['Hungry and thirsty', 'hungry thirsty bread', ['kid_water']],
+  ]),
   kid('count', 'Count', 'One hand is enough.', 'marigold', [
     ['1, 2, 3', 'num_1 num_2 num_3'], ['4 and 5', 'num_4 num_5'], ['6, 7, 8', 'num_6 num_7 num_8'], ['9 and 10', 'num_9 num_10'],
   ]),
 ]
 
-const early = ['hello', 'people', 'daily', 'health', 'questions', 'talk', 'feelings']
+const early = ['hello', 'people', 'culture', 'daily', 'health', 'questions', 'talk', 'feelings']
 const SENIORS = [...early.map((id) => COURSE.find((u) => u.id === id)!), ...COURSE.filter((u) => !early.includes(u.id))]
 
 /** A lesson is found by id in any path, so links and saved progress keep working when the age changes. */
@@ -68,4 +71,4 @@ export function signsOf(l: Lesson): string[] {
   if (spelled) return [...spelled].map((c) => `letter_${c}`)
   return l.note?.show ?? ['hello']
 }
-export const kindOf = (l: Lesson) => (l.idioms || l.english ? 'Idioms' : l.sentences ? 'Sentences' : l.words ? 'Spelling' : 'Practice')
+export const kindOf = (l: Lesson) => (l.know ? 'Good to know' : l.idioms || l.english ? 'Idioms' : l.sentences ? 'Sentences' : l.words ? 'Spelling' : 'Practice')

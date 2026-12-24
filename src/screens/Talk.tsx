@@ -8,7 +8,7 @@ import { Me, NoCam } from '../ui/Me'
 import { go } from '../ui/route'
 import { SignCheck } from '../ui/SignCheck'
 import { Cast, SignerView } from '../ui/SignerView'
-import { canSpeak, sayNow, useVoices } from '../ui/sound'
+import { sayNow } from '../ui/sound'
 import { storiesFor } from '../data/stories'
 import { Viewer } from './Exercises'
 import { Idioms } from './IdiomPage'
@@ -99,14 +99,13 @@ function TypeIt() {
 /** One phrase, large enough to read across a counter. */
 export function SayPage({ id }: { id: string }) {
   const p = phrase(id)
-  useVoices()
   if (!p) return <p className="loading">That phrase does not exist. <a href="#/talk">See all phrases</a></p>
   return (
     <Cast value={1}>
       <div className="sign-page say paper-sky">
         <a className="back" href="#/talk"><ArrowLeft size={20} weight="bold" aria-hidden /> All phrases</a>
         <h1 className="say-text">{p.en}</h1>
-        {canSpeak() && <div className="say-loud"><Button kind="soft" icon={SpeakerHigh} onClick={() => sayNow(p.en)}>Say it out loud</Button></div>}
+        <div className="say-loud"><Button kind="soft" icon={SpeakerHigh} onClick={() => sayNow(p.en)}>Say it out loud</Button></div>
         <div className="say-signer">
           <Viewer signs={p.signs} faces={p.faces} me />
           <ol className="gloss" aria-label="Signs in order">{p.signs.map((s, i) => <li key={i}><a href={`#/dictionary/${s}`}>{SIGNS[s].gloss}</a></li>)}</ol>

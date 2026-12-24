@@ -11,14 +11,14 @@ Free, open source, no account. Everything runs in your browser, and your camera 
 - **Watch, together, on your own.** The signer shows a new sign twice and says what it is, signs it with you, then lets you try alone. "Show me again" is always one tap away.
 - **Four age modes.** Kids get short lessons, picture answers and an Animal Parade. Teens get quick games and a daily five to share. Seniors get larger text, slower signing and a hand warm-up. Each age has its own five characters.
 - **You, beside the signer.** With the camera on you see yourself while you practise. Then watch your own replay.
-- **96 lessons in 24 units**, from *hello* to idioms and short stories, plus 41 short ones for kids. All of them are open, so start where you like.
+- **106 lessons in 26 units**, from *hello* to idioms, short stories and good manners among Deaf people, plus 46 short ones for kids. All of them are open, so start where you like.
 - **Conversations.** Order a coffee, meet somebody, see a doctor or get help. They sign, you choose a reply and sign it back. There are also short stories to follow, a phrasebook to show people, and a signer who spells any name you type.
 - **Idioms.** Seven from ASL, such as TRAIN GONE, and eight English ones to translate by meaning. No cake is involved in "a piece of cake".
 - **Sound, if you want it.** Off by default. Switch it on for spoken words, tones, or a coach who reads hints out loud. Nothing depends on it.
 - **326 signs**: 269 words plus letters, numbers up to 20 and classifiers, animated in 3D. Slow them down, or walk around the signer and look from behind.
 - **A camera coach.** A white outline shows where your hands go, and live labels for each part show what is right and what to fix. No camera? Every lesson works without one.
 - **Real grammar**: topic first, question faces, head-shake negation, verbs that move between people, classifiers.
-- **Twelve games**: Daily Five, Keep the Beat, Match Up, Spot the Signer, Story Time, Animal Parade, Hand warm-up, Spelling Rush, Catch the Sign, Copycat, Quick Reader and Question Face. Kids and seniors play without a clock.
+- **Sixteen games**: Your Move (sign a word and the story goes there), Quick Answer, Odd One Out, Pass and Play for two people, Daily Five, Keep the Beat, Match Up, Spot the Signer, Story Time, Animal Parade, Hand warm-up, Spelling Rush, Catch the Sign, Copycat, Quick Reader and Question Face. Kids and seniors play without a clock.
 - **Spaced review** that brings a sign back just before you forget it.
 - **A dictionary** you can search by word or by handshape, with links to videos of real signers.
 - **A mirror** that names the handshape you are holding up.
@@ -56,7 +56,7 @@ Each sign is written once, as a few key poses: handshape, palm, location, moveme
 
 Hands and face are each tracked on a background thread (`src/vision/worker.ts`), so a slow camera never freezes the page. The app tries the graphics chip first and switches to the processor if that is quicker. Browsers that cannot do this track on the page instead.
 
-The camera side uses Google's MediaPipe models to find 21 points on each hand plus the face. The coach then compares them with the sign using plain geometry. There is no trained sign classifier and no server. [docs/RECOGNITION.md](docs/RECOGNITION.md) has the details and the measured accuracy. Spoken words use the voices already on your device.
+The camera side uses Google's MediaPipe models to find 21 points on each hand plus the face. The coach then compares them with the sign using plain geometry. There is no trained sign classifier and no server. [docs/RECOGNITION.md](docs/RECOGNITION.md) has the details and the measured accuracy. Spoken English is recorded ahead of time with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model, and played from the site itself.
 
 | Folder | What it does |
 | --- | --- |

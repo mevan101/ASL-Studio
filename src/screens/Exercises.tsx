@@ -14,7 +14,7 @@ import { SignCheck } from '../ui/SignCheck'
 import { SignerView } from '../ui/SignerView'
 import { say } from '../ui/sound'
 import { Duet } from './Duet'
-import { EnglishQuiz, IdiomQuiz, StoryTime } from './Expressions'
+import { EnglishQuiz, IdiomQuiz, KnowQuiz, StoryTime } from './Expressions'
 
 export interface Result {
   /** null: skipped, neither right nor wrong. */
@@ -428,7 +428,7 @@ function FaceIt({ ex, settle, noCam, onNoCam, result }: ExerciseProps<'face'>) {
 
 const VIEW = {
   note: Note, watch: Duet, idiom: IdiomQuiz, english: EnglishQuiz, story: StoryTime, meaning: Meaning, pick: Pick, sign: SignIt, change: Change, read: Read, spell: Spell,
-  sentence: Sentence, order: Order, perform: Perform, face: FaceIt,
+  know: KnowQuiz, sentence: Sentence, order: Order, perform: Perform, face: FaceIt,
 }
 export function ExerciseView(p: ExerciseProps<Exercise['kind']>) {
   const V = VIEW[p.ex.kind] as (p: ExerciseProps<Exercise['kind']>) => React.ReactNode

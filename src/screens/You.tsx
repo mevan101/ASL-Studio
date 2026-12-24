@@ -6,7 +6,7 @@ import { lessonsFor } from '../data/paths'
 import { castOf, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
 import { Button, Choice, PART_ICON } from '../ui/bits'
 import { SignerView } from '../ui/SignerView'
-import { canSpeak, sayNow, setSound, useVoices } from '../ui/sound'
+import { sayNow, setSound } from '../ui/sound'
 
 const TIP: Record<Param, string> = {
   shape: 'Check your handshape against the signer from the side before you start moving.',
@@ -18,7 +18,6 @@ const TIP: Record<Param, string> = {
 
 export function You() {
   const p = useProfile()
-  useVoices()
   const [said, setSaid] = useState('')
   const [sure, setSure] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -121,10 +120,9 @@ export function You() {
           <Choice label="Sound" value={p.sound} onChange={setSound} options={[{ value: 'off', label: 'Off' }, { value: 'words', label: 'Spoken words' }, { value: 'all', label: 'Words and tones' }]} />
           <p>
             ASL is a silent language and many Deaf teachers keep voices off in class, so the studio starts silent and works fully that way.
-            Switch sound on to hear the English word while you watch a sign.{' '}
-            {!canSpeak() && 'This device has no English voice of its own right now, so you will only hear tones.'}
+            Switch sound on to hear the English word while you watch a sign.
           </p>
-          {p.sound !== 'off' && canSpeak() && (
+          {p.sound !== 'off' && (
             <div className="row">
               <Choice label="Coach's hints" value={p.hints ? 'say' : 'show'} onChange={(v) => set({ hints: v === 'say' })} options={[{ value: 'show', label: 'Show hints' }, { value: 'say', label: 'Say hints too' }]} />
               <Button kind="soft" onClick={() => sayNow('Move your hand up to your chin')}>Hear an example</Button>
