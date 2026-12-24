@@ -88,8 +88,14 @@ export const ASKS: [string, 'up' | 'down', string][] = [
 function buildYoung(l: Lesson, r: Rng): Exercise[] {
   const out: Exercise[] = l.signs.flatMap((sign): Exercise[] => [{ kind: 'watch', sign }, { kind: 'sign', sign, recall: false }])
   shuffle(l.signs, r).forEach((id, i) => out.push(i % 2 ? pick(id, r, l.signs, 1) : meaning(id, r, l.signs, 2)))
-  l.sentences?.forEach((id) => out.push({ kind: 'perform', sentence: SENTENCES[id] }))
-  out.push({ kind: 'sign', sign: shuffle(l.signs, r)[0], recall: true })
+  l.sentences?.forEach((id) => {
+    const s = SENTENCES[id]
+    // A story lesson has no new signs: watch what happens, then tell it yourself.
+    if (!l.signs.length) out.push({ kind: 'sentence', sentence: s, options: shuffle([s.en, ...s.not], r) })
+    out.push({ kind: 'perform', sentence: s })
+  })
+  const known = l.signs.length ? l.signs : (l.sentences ?? []).map((id) => SENTENCES[id].signs[0])
+  out.push({ kind: 'sign', sign: shuffle(known, r)[0], recall: true })
   return out
 }
 

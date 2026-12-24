@@ -9,7 +9,7 @@ import { ENGLISH_IDIOM, IDIOM } from './idioms'
  */
 const kid = (id: string, title: string, about: string, paper: Unit['paper'], lessons: [string, string, string[]?][]): Unit => ({
   id: `kids-${id}`, title, about, paper, level: 'beginner',
-  lessons: lessons.map(([name, signs, sentences], i): Lesson => ({ id: `kids-${id}-${i + 1}`, title: name, signs: signs.split(' '), sentences, young: true })),
+  lessons: lessons.map(([name, signs, sentences], i): Lesson => ({ id: `kids-${id}-${i + 1}`, title: name, signs: signs ? signs.split(' ') : [], sentences, young: true })),
 })
 export const KIDS: Unit[] = [
   kid('hello', 'Say hello', 'Wave, smile, say please.', 'marigold', [
@@ -44,6 +44,10 @@ export const KIDS: Unit[] = [
   ]),
   kid('more', 'Say more', 'Two signs are good. Three are a sentence.', 'sky', [
     ['Big and small', 'big small same', ['kid_big']], ['Where is it?', 'where who what', ['kid_where']], ['Book time', 'book read school', ['kid_read']], ['Give me some', 'give_me give_you egg', ['kid_give']], ['Hungry and thirsty', 'hungry thirsty bread', ['kid_water']],
+  ]),
+  kid('tales', 'Tiny stories', 'You know the signs. Now tell it.', 'marigold', [
+    ['Snack thieves', '', ['tale_dog', 'tale_cat', 'tale_monkey']], ['Big and little', '', ['tale_elephant', 'tale_mouse', 'tale_bear']], ['At home', '', ['tale_mother', 'tale_father']],
+    ['In the garden', '', ['tale_flower', 'tale_frog']], ['Lost and found', '', ['tale_hat', 'tale_find']],
   ]),
   kid('count', 'Count', 'One hand is enough.', 'marigold', [
     ['1, 2, 3', 'num_1 num_2 num_3'], ['4 and 5', 'num_4 num_5'], ['6, 7, 8', 'num_6 num_7 num_8'], ['9 and 10', 'num_9 num_10'],

@@ -49,6 +49,7 @@ describe('exercises', () => {
       const list = buildLesson(l, seed)
       expect(list.length).toBeGreaterThan(2)
       for (const e of list) {
+        if ('sign' in e) expect(SIGNS[e.sign]).toBeDefined()
         if (e.kind === 'meaning' || e.kind === 'pick') {
           expect(e.options).toContain(e.sign)
           expect(new Set(e.options.map((o) => SIGNS[o].en[0])).size).toBe(e.options.length)

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { solveArm } from '../core/arm'
 import { BIND, BIND_BONES, solveHand } from '../core/skeleton'
 import type { Frame, V3 } from '../core/vec'
 import type { Face, Moment, Placed } from '../core/sign'
@@ -334,40 +335,20 @@ export class Signer {
   }
 
   private arm(i: 0 | 1, h: Placed) {
-    const side = i === 0 ? -1 : 1 // dominant hand is on the signer's right, which is -x
-    const wrist = v(h.wrist)
-    const back = v(h.frame.y).multiplyScalar(-0.012)
-    if (side === 1) {
-      wrist.x *= -1
-      back.x *= -1
-    }
-    const end = wrist.clone().add(back)
-    const shoulder = new THREE.Vector3(side * (this.child ? 0.114 : 0.142), -0.016, -0.006)
-    const up = 0.265
-    const lo = 0.25
-    const d = end.clone().sub(shoulder)
-    // Let the shoulder give a little on long or crossed reaches.
-    const over = Math.max(0, d.length() - (up + lo) * 0.985)
-    if (over) shoulder.addScaledVector(d.clone().normalize(), Math.min(over, 0.05))
-    d.copy(end).sub(shoulder)
-    const l = Math.min(d.length(), (up + lo) * 0.999)
-    const dir = d.clone().normalize()
-    const a = (up * up - lo * lo + l * l) / (2 * l)
-    const h2 = Math.sqrt(Math.max(0, up * up - a * a))
-    // Elbow hangs down and out; it swings towards wherever the palm's axis comes from.
-    const pole = new THREE.Vector3(side * 0.55, -1, -0.25).addScaledVector(v([side === 1 ? -h.frame.y[0] : h.frame.y[0], h.frame.y[1], h.frame.y[2]]), -0.55)
-    pole.addScaledVector(dir, -pole.dot(dir)).normalize()
-    const elbow = shoulder.clone().addScaledVector(dir, a).addScaledVector(pole, h2)
+    // The dominant hand is on the signer's right, which is -x. The other one lives in a mirrored space.
+    const [shoulder, elbow, end] = (({ shoulder, elbow, end }) => [shoulder, elbow, end].map((p) => new THREE.Vector3(i ? -p[0] : p[0], p[1], p[2])))(solveArm(h.wrist, h.frame, this.child ? 0.114 : 0.142))
     const limb = this.limbs[i]
     limb.upper.set(shoulder, elbow)
     limb.cuff.set(elbow, elbow.clone().lerp(end, 0.36))
     limb.fore.set(elbow.clone().lerp(end, 0.2), end)
   }
 
-  private face(f: Face, time: number) {
+  private face(f: Face, time: number, endBlink = 0) {
     const brow = f.brow ?? 0
-    const blinkAt = (time * 0.9) % 3.7
-    const blink = blinkAt < 0.13 ? Math.sin((blinkAt / 0.13) * Math.PI) : 0
+    // Nobody blinks like a clock: one blink somewhere in every stretch of 3.6 seconds.
+    const stretch = Math.floor(time / 3.6)
+    const blinkAt = time - stretch * 3.6 - 0.3 - 2.9 * Math.abs(Math.sin(stretch * 12.9898) * 43758.5453 % 1)
+    const blink = Math.max(endBlink, blinkAt > 0 && blinkAt < 0.15 ? Math.sin((blinkAt / 0.15) * Math.PI) : 0)
     const shut = Math.max(f.eyes ?? 0, blink, brow < 0 ? -brow * 0.18 : 0)
     this.brows.forEach((b, i) => {
       const s = i ? 1 : -1
@@ -408,14 +389,17 @@ export class Signer {
   set(m: Moment, time: number) {
     const breathe = Math.sin(time * 1.7) * 0.0022
     this.torso.position.y = 0.022 + breathe
+    // The body goes along with the arms: towards the higher hand, and a touch forward for a far one.
+    const [r, l] = [m.main ?? IDLE, m.other ?? IDLE].map((h) => h.wrist)
+    this.torso.rotation.set(Math.max(0, Math.max(r[2], l[2]) - 0.2) * 0.12, 0, (r[1] - l[1]) * -0.035)
     this.torso.scale.set(this.child ? 0.8 : 1, 1, (this.child ? 0.88 : 1) + breathe * 2)
     const f = m.face
-    const shake = f.head === 'shake' ? Math.sin(time * 8.5) * 0.26 * m.active : 0
-    const nod = f.head === 'nod' ? Math.max(0, Math.sin(time * 9)) * 0.17 * m.active : 0
+    const shake = Math.sin(time * 8.5) * 0.26 * m.active * (m.shake ?? 0)
+    const nod = Math.max(0, Math.sin(time * 9)) * 0.17 * m.active * (m.nod ?? 0)
     const tilt = (((f.tilt ?? 0) * Math.PI) / 180) * m.active
     this.head.rotation.set(tilt + nod + Math.sin(time * 0.7) * 0.012, shake + Math.sin(time * 0.43) * 0.02, 0)
     this.head.position.copy(HEAD).sub(NECK).applyEuler(new THREE.Euler(tilt * 0.6 + nod * 0.6, 0, 0)).add(NECK)
-    this.face(f, time)
+    this.face(f, time, m.blink)
     ;([m.main, m.other] as const).forEach((h, i) => {
       const placed = h ?? IDLE
       this.hands[i].set(placed, i === 1)

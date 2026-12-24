@@ -9,7 +9,8 @@ const q = new URLSearchParams(location.search)
 const grid = document.getElementById('g')!
 document.body.style.setProperty('--c', q.get('cols') ?? '9')
 const look = { skin: '#b9784f', hair: '#231815', shirt: '#18314f', style: (q.get('hair') ?? 'bob') as never }
-const base = { playing: false, loop: false, speed: 1, mirrored: false, look, visible: true, dirty: true, idle: false }
+const wide = Math.floor(innerWidth / Number(q.get('cols') ?? 9))
+const base = { size: { w: wide, h: wide }, playing: false, loop: false, speed: 1, mirrored: false, look, visible: true, dirty: true, idle: false }
 stage.still = true
 const cells: View[] = []
 const cell = (label: string, view: Partial<View>) => {
@@ -25,6 +26,14 @@ if (q.has('shapes')) {
       const sign = { id: s.id, gloss: s.id, en: [], keys: [K(s.id, 'front', 'palm', 'out', 'up')], how: '', topic: '' } as Sign
       cell(`${s.id} ${yaw}`, { timeline: timeline([sign], { bare: true }), framing: 'hand', yaw })
     }
+  }
+} else if (q.has('film')) {
+  // One sentence, picture by picture: /dev.html?film=me,like,book&n=18
+  const tl = timeline(q.get('film')!.split(',').map((id) => SIGNS[id]))
+  const n = Number(q.get('n') ?? 18)
+  for (let i = 0; i < n; i++) {
+    const time = (tl.duration * (i + 0.5)) / n
+    cell(time.toFixed(2), { timeline: tl, time })
   }
 } else if (q.has('people')) {
   for (const m of AGES) for (const p of m.cast) cell(p.name, { look: p.look, framing: (q.get('framing') ?? 'bust') as never, timeline: timeline([SIGNS[q.get('sign') ?? 'hello']]), time: 0.65 })

@@ -61,7 +61,6 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
   const [done, setDone] = useState(false)
   const [slow, setSlow] = useState(false)
   const [take, setTake] = useState(0)
-  const [face, setFace] = useState(true)
   const { ease, patience } = useMode()
   const [clip] = useState(() => new Clip())
   /** After an attempt, the camera pane plays it back. */
@@ -116,7 +115,6 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
     if (f.obs.t - l.draw > 0.12) {
       l.draw = f.obs.t
       setVerdict(v)
-      setFace(f.faceSeen)
     }
     if (f.obs.t - l.hint > 0.9) {
       l.hint = f.obs.t
@@ -203,7 +201,6 @@ export function SignCheck({ signs, faces, recall, title, noCam, onNoCam, onDone 
               ? clip.length > 1 && <Button kind="soft" icon={replay ? VideoCamera : ArrowsClockwise} onClick={() => setReplay(!replay)}>{replay ? 'Back to live' : 'Watch my replay'}</Button>
               : recall && <Button kind="soft" icon={covered ? Eye : EyeSlash} onClick={() => setCovered(!covered)}>{covered ? 'Show my picture' : 'Hide my picture'}</Button>}
           </div>
-          {!face && !done && <p className="cam-tip">I can't see your face. Sit back a little so your head and hands both fit.</p>}
         </CameraPane>
       </div>
       {camera === 'on' && !done && (

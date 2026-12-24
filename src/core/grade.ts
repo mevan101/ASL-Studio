@@ -37,6 +37,8 @@ const TOLERANCE = {
   rush: 0.35,
 }
 const WINDOW = 3
+/** Seconds around a key pose in which its handshape may be read. */
+const NEARBY = 0.16
 
 interface Target {
   key: Key
@@ -260,7 +262,10 @@ export class Coach {
   push(o: Obs): Verdict {
     const { steps, twoHanded } = this.goal
     const [main, other] = handsOf(o, this.leftHanded, twoHanded)
-    const cells = steps.map((s) => look(s, main, other, this.k))
+    // One picture can catch a finger badly, so read the fingers together with the picture before.
+    const before = this.frames[this.frames.length - 1]
+    const steady = main && before?.main && o.t - before.o.t < 0.2 ? { ...main, features: blendFeatures(before.main.features, main.features, 0.5) } : main
+    const cells = steps.map((s) => look(s, steady, other, this.k))
     if (main && this.isStill) {
       this.calm = this.calm ? blendFeatures(this.calm, main.features, 0.3) : main.features
       const id = steps[0].main.key.shape
@@ -289,7 +294,8 @@ export class Coach {
     if (v.pass && (!this.pending || fit(v) > fit(this.pending.v))) this.pending = { v: { ...v }, t: this.pending?.t ?? o.t }
     v.pass = false
     if (!this.pending) return
-    if (rival > fit(this.pending.v)) this.pending = undefined
+    // By a clear margin: TODAY is NOW twice, so for a moment both fit alike.
+    if (rival > fit(this.pending.v) + 0.03) this.pending = undefined
     else if (o.t - this.pending.t >= 0.4) Object.assign(v, this.pending.v)
   }
 
@@ -336,7 +342,13 @@ export class Coach {
     for (let j = n - 1, i = end; j >= 0 && i >= 0; i = from[j][i], j--) match.unshift(i)
     if (match.length < n) match.unshift(...Array(n - match.length).fill(0))
 
-    const cells = match.map((i, j) => F[i].cells[j])
+    const cells = match.map((i, j) => {
+      const c = F[i].cells[j]
+      if (this.isStill) return c
+      // The clearest look at the fingers is often a moment before or after the hand is in place.
+      const close = F.filter((f) => Math.abs(f.o.t - F[i].o.t) < NEARBY && f.cells[j].palm > 0.4 && f.cells[j].place > 0.4)
+      return { ...c, shape: Math.max(c.shape, ...close.map((f) => f.cells[j].shape)) }
+    })
     // Poses that were only brushed past have a low q; make every score feel that.
     const brushed = Math.min(...cells.map((c) => clamp(c.q / Math.max(0.05, Math.cbrt(c.shape * c.palm * c.place)))))
     const low = (f: (c: Cell) => number) => {

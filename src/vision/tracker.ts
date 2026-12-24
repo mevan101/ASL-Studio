@@ -3,6 +3,7 @@ import { BrowLevel } from '../core/brow'
 import type { V3 } from '../core/vec'
 import { type BodyScale, bodyScale, observeHand, type Obs } from '../core/observe'
 import type { FaceSeen, HandSeen } from './detect'
+import { Keep, single } from './keep'
 import { type Eyes, forget, warmUp } from './eyes'
 
 export interface Frame {
@@ -67,6 +68,7 @@ export class Tracker {
   private bodyAt = 0
   private brow = new BrowLevel()
   private sides = new Sides()
+  private keep = new Keep()
   private lastFace: Obs['face']
 
   constructor(
@@ -156,16 +158,17 @@ export class Tracker {
     return this.video.videoWidth / this.video.videoHeight || 4 / 3
   }
 
-  private sawHands(seen: HandSeen[], now: number) {
+  private sawHands(found: HandSeen[], now: number) {
     const aspect = this.aspect
+    const once = single(found, aspect)
+    const sides = this.sides.label(once.map((h) => ({ x: h.image[9].x, y: h.image[9].y, right: h.right, score: h.score })), now)
+    const seen = this.keep.push(once.map((h, i) => ({ h, right: sides[i] })), now, aspect)
     const faceSeen = now - this.bodyAt < 1800 && !!this.body
     const obs: Obs = { t: now / 1000, face: faceSeen ? this.lastFace : undefined }
     const hands: Frame['hands'] = []
     // Without a face, assume a head in the middle of the picture at a normal distance.
     const body = this.body ?? { metres: 0.205 / 0.34, x: aspect / 2, y: 0.5 }
-    const sides = this.sides.label(seen.map((h) => ({ x: h.image[9].x, y: h.image[9].y, right: h.right, score: h.score })), now)
-    seen.forEach((h, i) => {
-      const right = sides[i]
+    seen.forEach(({ h, right }) => {
       hands.push({ right, points: h.image })
       const o = observeHand(h.image.map((l): V3 => [l.x, l.y, l.z]), h.world, right, aspect, body)
       if (right) obs.right ??= o

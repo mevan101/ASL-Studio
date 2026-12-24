@@ -9,10 +9,11 @@ import { Coach } from '../../src/core/grade'
 import type { Obs } from '../../src/core/observe'
 import { rivalsOf } from '../../src/data/rivals'
 import { SIGN_LIST, SIGNS } from '../../src/data/signs'
+import { type FaceSeen, type HandSeen, readFace } from '../../src/vision/detect'
 import { Tracker } from '../../src/vision/tracker'
 
 type P = [number, number, number]
-interface Recorded { w: number; h: number; fr: { h: [string, P[], P[]][]; f?: [Record<string, P>, Record<string, number>] | null }[] }
+interface Recorded { w: number; h: number; fr: { h: [string, P[], P[], number?][]; f?: [Record<string, P>, Record<string, number>] | null }[] }
 const dir = process.env.LANDMARKS!
 const point = ([x, y, z]: P) => ({ x, y, z })
 
@@ -21,21 +22,15 @@ let clock = 1e6
 function load(file: string): Obs[] {
   const d: Recorded = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8'))
   const out: Obs[] = []
-  let now = d.fr[0]
-  const models = {
-    hand: { detectForVideo: () => ({ landmarks: now.h.map((h) => h[1].map(point)), worldLandmarks: now.h.map((h) => h[2].map(point)), handedness: now.h.map((h) => [{ categoryName: h[0] }]) }) },
-    face: {
-      detectForVideo: () => now.f
-        ? { faceLandmarks: [Object.fromEntries(Object.entries(now.f[0]).map(([k, v]) => [k, point(v)]))], faceBlendshapes: [{ categories: Object.entries(now.f[1]).map(([categoryName, score]) => ({ categoryName, score })) }] }
-        : { faceLandmarks: [], faceBlendshapes: [] },
-    },
+  const t = new Tracker({ videoWidth: d.w, videoHeight: d.h } as HTMLVideoElement, () => {}, (f) => out.push(f.obs)) as unknown as {
+    sawHands(h: HandSeen[], t: number): void
+    sawFace(f: FaceSeen | undefined, t: number): void
   }
-  const t = new Tracker({ videoWidth: d.w, videoHeight: d.h } as HTMLVideoElement, () => {}, (f) => out.push(f.obs)) as unknown as { detect(m: typeof models): void }
   clock += 5000
-  for (const f of d.fr) {
-    now = f
+  for (const { h, f } of d.fr) {
     clock += 1000 / 15
-    t.detect(models)
+    t.sawFace(f ? readFace(Object.fromEntries(Object.entries(f[0]).map(([k, v]) => [k, point(v)])) as never, f[1]) : undefined, clock)
+    t.sawHands(h.map(([side, image, world, score]) => ({ image: image.map(point) as HandSeen['image'], world, right: side === 'Right', score: score ?? 1 })), clock)
   }
   return out
 }
@@ -49,7 +44,9 @@ function leftHanded(o: Obs[]) {
 it('scores the coach on real signers', { timeout: 600_000 }, () => {
   vi.spyOn(performance, 'now').mockImplementation(() => clock)
   const words = SIGN_LIST.filter((s) => !['letters', 'numbers'].includes(s.topic) && !s.id.startsWith('cl_'))
-  const files = readdirSync(dir).filter((f) => f.endsWith('.json'))
+  // SHARD=1/4 to 4/4 scores a quarter each, so that four can run at once.
+  const [part, of] = (process.env.SHARD ?? '1/1').split('/').map(Number)
+  const files = readdirSync(dir).filter((f, i) => f.endsWith('.json') && i % of === part - 1)
   for (const [group, held] of [['tuning', false], ['held back', true]] as const) {
     // The signers hold the phone, so they make two-handed signs with one hand.
     for (const two of [false, true]) {
@@ -73,7 +70,7 @@ it('scores the coach on real signers', { timeout: 600_000 }, () => {
             if (passes(q.id)) wrong++
           }
         }
-        console.log(`${group}, ${two ? 'two-handed signs made with one' : 'one-handed signs'}, ease ${ease}: accepted ${ok} of ${n} (${((100 * ok) / n).toFixed(1)}%), other signs wrongly accepted ${((100 * wrong) / m).toFixed(1)}%`)
+        console.log(`${group}, ${two ? 'two-handed signs made with one' : 'one-handed signs'}, ease ${ease}: accepted ${ok} of ${n} (${((100 * ok) / n).toFixed(1)}%), other signs wrongly accepted ${wrong} of ${m} (${((100 * wrong) / m).toFixed(1)}%)`)
       }
     }
   }

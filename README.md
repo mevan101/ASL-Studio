@@ -11,7 +11,7 @@ Free, open source, no account. The lessons and the camera coach run in your brow
 - **Watch, together, on your own.** The signer shows a new sign twice and says what it is, signs it with you, then lets you try alone. "Show me again" is always one tap away.
 - **Four age modes.** Kids get short lessons, picture answers and an Animal Parade. Teens get quick games and a daily five to share. Seniors get larger text, slower signing and a hand warm-up. Each age has its own five characters.
 - **You, beside the signer.** With the camera on you see yourself while you practise. Then watch your own replay.
-- **106 lessons in 26 units**, from *hello* to idioms, short stories and good manners among Deaf people, plus 46 short ones for kids. All of them are open, so start where you like.
+- **122 lessons in 29 units**, from *hello* to idioms, short stories and good manners among Deaf people, plus 51 short ones for kids. All of them are open, so start where you like.
 - **Conversations.** Order a coffee, meet somebody, see a doctor or get help. They sign, you choose a reply and sign it back. There are also short stories to follow, a phrasebook to show people, and a signer who spells any name you type.
 - **Idioms.** Seven from ASL, such as TRAIN GONE, and eight English ones to translate by meaning. No cake is involved in "a piece of cake".
 - **Sound, if you want it.** Off by default. Switch it on for spoken words, tones, or a coach who reads hints out loud. Nothing depends on it.
@@ -69,7 +69,7 @@ The camera side uses Google's MediaPipe models to find 21 points on each hand pl
 ## Please know
 
 - **The signs need review by Deaf signers.** They were written from published descriptions with AI help, and many were checked against [Lifeprint](https://www.lifeprint.com/). No Deaf signer has reviewed them yet. If one looks wrong, trust the person, not the app, and [open an issue](docs/ADDING_SIGNS.md).
-- **The coach makes mistakes.** On recordings of fluent signers it accepted 71% of correct one-handed signs. One camera is poor at depth and at fists such as M, N and T. You can always move on without its approval.
+- **The coach makes mistakes.** On recordings of fluent signers it accepted 74% of correct one-handed signs. One camera is poor at depth and at fists such as M, N and T. You can always move on without its approval.
 - **We count visits, not people's names.** The small numbers in the footer come from [Abacus](https://abacus.jasoncameron.dev/), a free counter. The app sends it "one more person", "one more visit" and "one more half minute", and nothing else: no name, page, progress or cookie. Like any website, it does see your IP address. Turn on Do Not Track or Global Privacy Control and you are not counted. Anybody can add to an open counter, so read the numbers as a rough guide.
 - **We looked up what works.** [docs/LEARNING.md](docs/LEARNING.md) explains how the lessons teach, and what an app like this can and cannot do.
 - **We criticise it ourselves.** [docs/CRITIQUE.md](docs/CRITIQUE.md) lists what is weak and what should come next.

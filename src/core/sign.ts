@@ -1,6 +1,7 @@
-import { type HandPose, lerpPose, solveHand } from './skeleton'
+import { type Path, pathBetween, turned } from './path'
+import { type HandPose, solveHand } from './skeleton'
 import { SHAPES } from './shapes'
-import { add, clamp, cross, dot, type Frame, frameFrom, lerp, mix, mul, norm, sub, toWorld, type V3 } from './vec'
+import { add, clamp, dist, type Frame, frameFrom, lerp, mul, norm, sub, toWorld, type V3 } from './vec'
 
 /**
  * Signer space, in metres, origin between the shoulders:
@@ -185,6 +186,11 @@ export interface Moment {
   main?: Placed
   other?: Placed
   face: Face
+  /** How strongly the head shakes or nods, 0..1. */
+  shake?: number
+  nod?: number
+  /** Signers tend to blink where a sentence ends, 0..1. */
+  blink?: number
   /** 0 hands at rest … 1 signing */
   active: number
 }
@@ -199,20 +205,6 @@ const REST_FRAME = frameFrom(direction('down*3+out+contra*0.6'), direction('cont
 export const rest = (): Placed => ({ pose: SHAPES.flat.pose, wrist: [-0.21, -0.5, 0.06], frame: REST_FRAME })
 
 const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10)
-
-function slerpFrame(a: Frame, b: Frame, t: number): Frame {
-  // Blending axes and re-orthonormalising is fine up to ~150 degrees; past that, swing through the thumb side.
-  let y = mix(a.y, b.y, t)
-  let z = mix(a.z, b.z, t)
-  if (dot(a.y, b.y) < -0.85) y = add(y, mul(a.x, 0.9 * Math.sin(Math.PI * t)))
-  if (dot(a.z, b.z) < -0.85) z = add(z, mul(cross(a.y, a.z), 0.9 * Math.sin(Math.PI * t)))
-  return frameFrom(norm(y), norm(z))
-}
-function blend(a: Placed, b: Placed, t: number, arc?: V3): Placed {
-  let wrist = mix(a.wrist, b.wrist, t)
-  if (arc) wrist = add(wrist, mul(arc, Math.sin(Math.PI * t)))
-  return { pose: lerpPose(a.pose, b.pose, t), frame: slerpFrame(a.frame, b.frame, t), wrist }
-}
 
 function circleOffset(c: NonNullable<Motion['circle']>, turn: number): V3 {
   const a = 2 * Math.PI * turn * (c.reverse ? -1 : 1)
@@ -263,50 +255,82 @@ export interface PlayOptions {
   bare?: boolean
 }
 
+/** Seconds for the hands to come up, and to go down again. */
+const RISE = 0.62
+const FALL = 0.7
+/** Seconds between two signs: longer when the hands have further to go or to turn. */
+function gapBetween(a: Beat, b: Beat) {
+  const far = (x?: Placed, y?: Placed) => (x && y ? dist(x.wrist, y.wrist) * 0.5 + turned(x.frame, y.frame) / 900 : 0)
+  return clamp(0.22 + Math.max(far(a.main, b.main), far(a.other, b.other)), 0.3, 0.6)
+}
+const NO_FACE = { brow: 0, mouth: 0.4, open: 0, eyes: 0, tilt: 0 }
+
 export function timeline(signs: Sign[], opts: PlayOptions = {}): Timeline {
   const beats: (Beat & { sign: number })[] = []
   const marks: Timeline['marks'] = []
-  let t = opts.bare ? 0 : 0.55
+  let t = opts.bare ? 0 : RISE
   let slide = 0
   signs.forEach((s, i) => {
     // A double letter slides outward, or nobody could see that there are two.
     slide = s.topic === 'letters' && signs[i - 1]?.id === s.id ? slide + 1 : 0
+    const last = beats[beats.length - 1]
+    if (last) t = last.t + last.dwell + gapBetween(last, beatsFor(s, 0)[0])
     const b = beatsFor(s, t).map((x) => (slide ? { ...x, main: { ...x.main, wrist: add(x.main.wrist, [-0.05 * slide, 0, 0]) } } : x))
     beats.push(...b.map((x) => ({ ...x, sign: i })))
     const end = b[b.length - 1]
     marks.push({ id: s.id, from: b[0].t, to: end.t + end.dwell })
-    t = end.t + end.dwell + 0.34
   })
   const lastSign = marks[marks.length - 1].to
-  const duration = opts.bare ? lastSign : lastSign + 0.6
+  const duration = opts.bare ? lastSign : lastSign + FALL
 
-  const faceOf = (i: number): Face => {
-    const over = opts.faces?.find((f) => i >= f.from && i <= f.to)
-    return { ...signs[i].face, ...over?.face }
+  const faces = signs.map((s, i) => ({ ...NO_FACE, ...s.face, ...opts.faces?.find((f) => i >= f.from && i <= f.to)?.face }))
+  /** The face changes while the hands travel, not from one picture to the next. */
+  const faceAt = (now: number) => {
+    let i = marks.findIndex((m) => now <= m.to)
+    if (i < 0) i = marks.length - 1
+    const b = faces[i]
+    const a = faces[i - 1] ?? b
+    const k = i ? smooth(clamp((now - marks[i - 1].to) / Math.max(0.01, marks[i].from - marks[i - 1].to))) : 1
+    const mid = (key: keyof typeof NO_FACE) => lerp(a[key], b[key], k)
+    const head = (what: Face['head']) => lerp(a.head === what ? 1 : 0, b.head === what ? 1 : 0, k)
+    return { face: { brow: mid('brow'), mouth: mid('mouth'), open: mid('open'), eyes: mid('eyes'), tilt: mid('tilt') }, shake: head('shake'), nod: head('nod') }
   }
+
+  const plans = new Map<string, Path>()
+  const plan = (key: string, a: Placed, b: Placed, arc?: V3) => {
+    if (!plans.has(key)) plans.set(key, pathBetween(a, b, arc))
+    return plans.get(key)!
+  }
+  /** Fingers start and stop fluttering gently. */
+  const flutterAt = (h: Placed, i: number, time: number) =>
+    signs[i].motion?.wiggle ? flutter(h, time, smooth(clamp((time - marks[i].from) / 0.16)) * smooth(clamp((marks[i].to - time) / 0.16))) : h
+  /** Between signs the hand has its new shape before it gets there. */
+  const early = (k: number) => smooth(clamp(k * 1.3))
+
   const hand = (which: 'main' | 'other', time: number): Placed | undefined => {
+    const first = beats[0][which]
     if (time <= beats[0].t) {
-      const b = beats[0][which]
-      if (opts.bare || !b) return b
-      return blend(rest(), b, smooth(clamp(time / beats[0].t)), [0, 0, 0.05])
+      if (opts.bare || !first) return first
+      const k = clamp(time / beats[0].t)
+      return plan(`${which} up`, rest(), first).at(smooth(k), early(k))
     }
     for (let i = 0; i < beats.length; i++) {
       const a = beats[i]
       const b = beats[i + 1]
       const leave = a.t + a.dwell
-      if (time <= leave || (!b && opts.bare)) return a[which] ? flutter(a[which], signs[a.sign], time) : undefined
-      const from = a[which] ?? rest()
-      if (!b) {
-        if (!a[which]) return undefined
-        return blend(from, rest(), smooth(clamp((time - leave) / 0.6)), [0, 0, 0.05])
-      }
+      if (time <= leave || (!b && opts.bare)) return a[which] && flutterAt(a[which], a.sign, time)
+      if (!b) return a[which] && plan(`${which} down`, a[which], rest()).at(smooth(clamp((time - leave) / FALL)))
       if (time < b.t) {
         if (!a[which] && !b[which]) return undefined
         const k = (time - leave) / (b.t - leave)
         const within = a.sign === b.sign
-        const circle = within && signs[a.sign].motion?.circle
-        const mid = blend(from, b[which] ?? rest(), circle ? k : smooth(k), within ? signs[a.sign].motion?.arc : undefined)
-        return within ? flutter(mid, signs[a.sign], time) : mid
+        const m = within ? signs[a.sign].motion : undefined
+        const from = a[which] ?? rest()
+        const to = b[which] ?? rest()
+        // A circle is many short steps: keep its speed even.
+        if (m?.circle) return flutterAt(plan(`${which} ${i}`, from, to).at(k), a.sign, time)
+        const mid = plan(`${which} ${i}`, from, to, m?.arc).at(smooth(k), within ? smooth(k) : early(k))
+        return within ? flutterAt(mid, a.sign, time) : mid
       }
     }
     return undefined
@@ -317,25 +341,23 @@ export function timeline(signs: Sign[], opts: PlayOptions = {}): Timeline {
     marks,
     at(time) {
       const now = clamp(time, 0, duration)
-      let i = marks.findIndex((m) => now <= m.to + 0.17)
-      if (i < 0) i = marks.length - 1
       const active = opts.bare ? 1 : clamp(now / 0.4) * clamp((duration - now) / 0.4)
-      const f = faceOf(i)
+      const { face, shake, nod } = faceAt(now)
+      const blink = opts.bare ? 0 : Math.sin(Math.PI * clamp((now - lastSign - 0.06) / 0.17))
       return {
         main: hand('main', now),
         other: hand('other', now),
-        active,
-        face: { ...f, brow: (f.brow ?? 0) * active, mouth: lerp(0.4, f.mouth ?? 0.4, active) },
+        active, shake, nod, blink,
+        face: { ...face, brow: face.brow * active, mouth: lerp(0.4, face.mouth, active) },
       }
     },
   }
 }
 
-function flutter(h: Placed, s: Sign, time: number): Placed {
-  if (!s.motion?.wiggle) return h
+function flutter(h: Placed, time: number, how: number): Placed {
   const fingers = h.pose.fingers.map((f, i) => {
     const w = Math.sin(time * 15 + i * 1.5) * 14
-    return [f[0] + 10 + w, f[1] + 6 + w * 0.5, f[2], f[3]]
+    return [f[0] + (10 + w) * how, f[1] + (6 + w * 0.5) * how, f[2], f[3]]
   }) as HandPose['fingers']
   return { ...h, pose: { ...h.pose, fingers } }
 }
