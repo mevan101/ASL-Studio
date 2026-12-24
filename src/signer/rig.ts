@@ -156,7 +156,13 @@ function cap(r: V3, off: V3, keep: (p: THREE.Vector3) => number) {
   return g
 }
 
+const hairs = new Map<HairStyle, THREE.BufferGeometry>()
+/** Several signers on one page take turns on the same body, so a haircut must not be made anew each time. */
 function hairGeometry(style: HairStyle) {
+  if (!hairs.has(style)) hairs.set(style, makeHair(style))
+  return hairs.get(style)!
+}
+function makeHair(style: HairStyle) {
   const line = (front: number, side: number) => (q: THREE.Vector3) => {
     const f = THREE.MathUtils.smoothstep(q.z, -0.15, 0.75)
     const h = side + (front - side) * f
@@ -219,10 +225,11 @@ export class Signer {
   private mouthOpen: THREE.Mesh
   private hair: THREE.Mesh
   private mats: Record<'skin' | 'hair' | 'shirt' | 'lip' | 'brow', THREE.MeshStandardMaterial>
-  private look?: string
+  private look?: Look
   private child = false
   private extras: Record<'glasses' | 'beard' | 'aid' | 'hood', THREE.Mesh>
   private lastMouth = ''
+  private mouths = new Map<string, THREE.BufferGeometry>()
 
   constructor(hand: THREE.Group, handCopy: THREE.Group) {
     const std = (color: string, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness })
@@ -300,16 +307,14 @@ export class Signer {
   }
 
   dress(l: Look) {
-    const id = JSON.stringify(l)
-    if (id === this.look) return
-    this.look = id
+    if (l === this.look) return
+    this.look = l
     this.mats.skin.color.set(l.skin)
     this.mats.lip.color.set(l.skin).lerp(new THREE.Color('#8a2f35'), 0.42)
     this.mats.shirt.color.set(l.shirt)
     this.mats.hair.color.set(l.hair)
     this.mats.brow.color.set(l.style === 'scarf' ? '#2a1c17' : l.hair).multiplyScalar(0.8)
     this.mats.hair.roughness = l.style === 'scarf' ? 0.95 : 0.55
-    this.hair.geometry.dispose()
     this.hair.geometry = hairGeometry(l.style)
     this.child = l.build === 'child'
     const { glasses, beard, aid, hood } = this.extras
@@ -378,12 +383,20 @@ export class Signer {
     if (key !== this.lastMouth) {
       this.lastMouth = key
       const w = 0.02 + Math.max(0, smile) * 0.01 - open * 0.005
-      const pts = Array.from({ length: 9 }, (_, i) => {
-        const u = i / 4 - 1
-        return new THREE.Vector3(u * w, (u * u - 0.5) * smile * 0.02, 0.0955 - u * u * 0.0085)
-      })
-      this.mouth.geometry.dispose()
-      this.mouth.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0029, 8)
+      let lips = this.mouths.get(key)
+      if (!lips) {
+        const pts = Array.from({ length: 9 }, (_, i) => {
+          const u = i / 4 - 1
+          return new THREE.Vector3(u * w, (u * u - 0.5) * smile * 0.02, 0.0955 - u * u * 0.0085)
+        })
+        lips = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0029, 8)
+        if (this.mouths.size > 300) {
+          this.mouths.forEach((g) => g.dispose())
+          this.mouths.clear()
+        }
+        this.mouths.set(key, lips)
+      }
+      this.mouth.geometry = lips
       this.mouth.position.set(0, -0.055, 0)
       this.mouth.visible = open < 0.3
       this.mouthOpen.position.set(0, -0.057, 0.095)

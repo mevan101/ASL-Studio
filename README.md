@@ -54,6 +54,8 @@ The workflow in `.github/workflows/pages.yml` tests, builds and publishes it. Ca
 
 Each sign is written once, as a few key poses: handshape, palm, location, movement, face. That one description drives the 3D signer, the camera coach and the "one part changes" quiz, so they can never disagree.
 
+Hands and face are each tracked on a background thread (`src/vision/worker.ts`), so a slow camera never freezes the page. The app tries the graphics chip first and switches to the processor if that is quicker. Browsers that cannot do this track on the page instead.
+
 The camera side uses Google's MediaPipe models to find 21 points on each hand plus the face. The coach then compares them with the sign using plain geometry. There is no trained sign classifier and no server. [docs/RECOGNITION.md](docs/RECOGNITION.md) has the details and the measured accuracy. Spoken words use the voices already on your device.
 
 | Folder | What it does |
