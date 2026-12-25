@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One small page per learner. Only they can open, change or delete it. Nobody can list them.
+    match /learners/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      allow get, delete: if mine();
+      allow create, update: if mine()
+        && request.resource.data.keys().hasOnly(['profile', 'at'])
+        && request.resource.data.keys().hasAll(['profile', 'at'])
+        && request.resource.data.profile is string
+        && request.resource.data.profile.size() < 200000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

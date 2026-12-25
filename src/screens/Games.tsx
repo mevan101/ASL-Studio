@@ -51,7 +51,7 @@ export function Game({ id }: { id: string }) {
 // ---- lessons made on the spot ----
 function Review() {
   const [ex] = useState(() => buildReview(dueSigns(get()).slice(0, 12), Date.now() % 1e9, get().age === 'kids'))
-  if (!ex.length) return <p className="loading">Nothing to review right now. <a href="#/practice">Play a game instead</a></p>
+  if (!ex.length) return <main className="loading"><h1>Nothing to review right now</h1><p><a className="btn btn-soft" href="#/practice">Play a game instead</a></p></main>
   return <Player exercises={ex} title="Review" paper="marigold" cast={2} home="practice" />
 }
 function Single({ id }: { id: string }) {
@@ -422,11 +422,12 @@ function Parade({ again }: { again: () => void }) {
     tone('good')
     speak(said(SIGNS[id]))
     setNope(false)
-    setLine((l) => [...l, zoo[l.length]])
+    setLine((l) => (l.length < zoo.length ? [...l, zoo[l.length]] : l))
   }
   return (
     <GameFrame id="parade" score={line.length} over={over} again={again}>
-      {!mode ? (
+      {/* Nothing left to ask once everybody has joined. */}
+      {over ? null : !mode ? (
         <Ready id="parade" onStart={() => {}}>
           <Button className="btn-big" onClick={() => (set({ camera: 'on' }), setMode('camera'))}>{cam === 'on' ? 'Sign the animals' : 'Turn on camera'}</Button>
           <Button kind="soft" className="btn-big" onClick={() => setMode('tap')}>Tap the animals</Button>

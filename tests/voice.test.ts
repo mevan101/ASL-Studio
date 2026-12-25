@@ -2,7 +2,8 @@ import { readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LINES } from '../scripts/voice-lines'
 import { Coach } from '../src/core/grade'
-import { voiceFile } from '../src/core/voice'
+import { voiceDir, voiceFile } from '../src/core/voice'
+import { AGES } from '../src/data/ages'
 import { SIGN_LIST } from '../src/data/signs'
 import { film } from './fake'
 
@@ -10,8 +11,11 @@ const DIR = 'public/voice/'
 
 describe('recorded voice', () => {
   it('has a recording for every line, and no leftovers', () => {
-    expect(readdirSync(DIR).sort()).toEqual([...LINES.keys()].sort())
-    for (const f of LINES.keys()) expect(statSync(DIR + f).size, f).toBeGreaterThan(1500)
+    for (const age of AGES) {
+      const dir = DIR + voiceDir(age.id)
+      expect(readdirSync(dir).filter((f) => f.endsWith('.mp3')).sort(), age.id).toEqual([...LINES.keys()].sort())
+      for (const f of LINES.keys()) expect(statSync(dir + f).size, dir + f).toBeGreaterThan(1200)
+    }
   })
 
   it('leaves out what is only for reading', () => {

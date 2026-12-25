@@ -143,8 +143,8 @@ const ell = (x: number, y: number, z: number, rx: number, ry: number, rz: number
   return g
 }
 /** The part of an ellipsoid shell above a slanted hairline. */
-function cap(r: V3, off: V3, keep: (p: THREE.Vector3) => number) {
-  const g = new THREE.SphereGeometry(1, 56, 40)
+function cap(r: V3, off: V3, keep: (p: THREE.Vector3) => number, fine = 1) {
+  const g = new THREE.SphereGeometry(1, 56 * fine, 40 * fine)
   const p = g.attributes.position
   const q = new THREE.Vector3()
   for (let i = 0; i < p.count; i++) {
@@ -296,7 +296,8 @@ export class Signer {
         // Jaw and chin, with a gap for the mouth.
         const mouth = Math.hypot(q.x / 0.42, (q.y + 0.45) / 0.2)
         return Math.min((-0.22 - q.y - Math.max(0, 0.55 - Math.abs(q.x)) * 0.12) / 0.14, (q.z + 0.12) / 0.2, (mouth - 1) / 0.12) + 0.5
-      }), this.mats.hair),
+      // Fine enough that the edge around the mouth is a clean curve.
+      }, 3), this.mats.hair),
       aid: add(this.head, mergeGeometries([...[-1, 1].flatMap((s) => [ell(s * 0.1, 0.02, -0.016, 0.009, 0.021, 0.012), ell(s * 0.099, -0.004, 0.006, 0.007, 0.007, 0.007)])]), std('#35cdc2', 0.4)),
       hood: add(this.torso, new THREE.TorusGeometry(0.07, 0.024, 16, 40).rotateX(Math.PI / 2 + 0.24).scale(1.08, 0.9, 0.92).translate(0, 0.05, -0.022), shirt),
     }

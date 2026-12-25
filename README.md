@@ -2,7 +2,7 @@
 
 Learn American Sign Language by signing it. A 3D signer shows you a sign, you copy it next to them on your own camera, and a coach tells you which part to adjust: handshape, palm, location, movement or face.
 
-Free, open source, no account. The lessons and the camera coach run in your browser, and your camera picture never leaves your device.
+Free, open source, no account needed. The lessons and the camera coach run in your browser, and your camera picture never leaves your device.
 
 ![The home screen: a 3D signer on yellow studio paper beside "Learn ASL by signing it" and a choice of kids, teens, adults or seniors](docs/images/home.jpg)
 
@@ -10,11 +10,13 @@ Free, open source, no account. The lessons and the camera coach run in your brow
 
 - **Watch, together, on your own.** The signer shows a new sign twice and says what it is, signs it with you, then lets you try alone. "Show me again" is always one tap away.
 - **Four age modes.** Kids get short lessons, picture answers and an Animal Parade. Teens get quick games and a daily five to share. Seniors get larger text, slower signing and a hand warm-up. Each age has its own five characters.
+- **A friendly start.** The signer waves, you wave back, and a minute later everything is set up for you. You can skip it.
+- **Stickers.** Finish a unit and its signer joins your collection.
 - **You, beside the signer.** With the camera on you see yourself while you practise. Then watch your own replay.
 - **122 lessons in 29 units**, from *hello* to idioms, short stories and good manners among Deaf people, plus 51 short ones for kids. All of them are open, so start where you like.
 - **Conversations.** Order a coffee, meet somebody, see a doctor or get help. They sign, you choose a reply and sign it back. There are also short stories to follow, a phrasebook to show people, and a signer who spells any name you type.
 - **Idioms.** Seven from ASL, such as TRAIN GONE, and eight English ones to translate by meaning. No cake is involved in "a piece of cake".
-- **Sound, if you want it.** Off by default. Switch it on for spoken words, tones, or a coach who reads hints out loud. Nothing depends on it.
+- **Sound, if you want it.** Off by default. Switch it on for spoken words, tones, or a coach who reads hints out loud. Each age mode has its own voice, and you can pick another. Nothing depends on it.
 - **326 signs**: 269 words plus letters, numbers up to 20 and classifiers, animated in 3D. Slow them down, or walk around the signer and look from behind.
 - **A camera coach.** A white outline shows where your hands go, and live labels for each part show what is right and what to fix. No camera? Every lesson works without one.
 - **Real grammar**: topic first, question faces, head-shake negation, verbs that move between people, classifiers.
@@ -57,6 +59,8 @@ Each sign is written once, as a few key poses: handshape, palm, location, moveme
 Hands and face are each tracked on a background thread (`src/vision/worker.ts`), so a slow camera never freezes the page. The app tries the graphics chip first and switches to the processor if that is quicker. Browsers that cannot do this track on the page instead.
 
 The camera side uses Google's MediaPipe models to find 21 points on each hand plus the face. The coach then compares them with the sign using plain geometry. There is no trained sign classifier and no server of our own. [docs/RECOGNITION.md](docs/RECOGNITION.md) has the details and the measured accuracy. Spoken English is recorded ahead of time with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model, and played from the site itself.
+
+Progress is kept in the browser. Optional accounts, so that it follows you to another device, are built in but switched off until somebody adds a Firebase project: see [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 | Folder | What it does |
 | --- | --- |

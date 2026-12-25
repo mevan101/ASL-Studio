@@ -1,11 +1,11 @@
-import { voiceFile } from '../core/voice'
+import { voiceDir, voiceFile } from '../core/voice'
 import { get, type Profile, set } from '../state/store'
 
 /**
  * Optional sound. ASL needs none, so it starts switched off, nothing in the app depends on
  * it, and it never says an answer before the learner has given one. The words are recordings
- * served with the app (see scripts/voice.py), so everybody hears the same voice and nothing
- * is sent anywhere. The short tones are made on the device.
+ * served with the app (see scripts/voice.py), one voice for each age mode, and nothing is
+ * sent anywhere. The short tones are made on the device.
  */
 export type Sound = Profile['sound']
 
@@ -26,7 +26,8 @@ if (typeof window !== 'undefined') {
 // ---- voice ----
 const clips = new Map<string, Promise<AudioBuffer>>()
 function clip(text: string) {
-  const file = voiceFile(text)
+  const { voice, age } = get()
+  const file = voiceDir(voice === 'match' ? age : voice) + voiceFile(text)
   let c = clips.get(file)
   if (!c) {
     c = fetch(`./voice/${file}`)

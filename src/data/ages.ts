@@ -59,7 +59,7 @@ export const MODES: Record<Age, Mode> = {
   },
   adults: {
     id: 'adults', name: 'Adults', span: '18 to 64', gives: 'The full course at a normal pace, with everyday conversations.',
-    hello: 'Learn ASL by signing it', lede: 'Copy the signer, see yourself beside them, and get coached on every part of the sign. Free, no account.',
+    hello: 'Learn ASL by signing it', lede: 'Copy the signer, see yourself beside them, and get coached on every part of the sign. Free, no account needed.',
     speed: 1, ease: 1, clock: true, patience: 14, games: ['daily', 'quest', 'answer', 'charades', 'odd', 'beat', 'story', 'rush', 'match', 'spot', 'catch', 'copycat', 'reader', 'brows'],
     cast: [
       { name: 'Maya', look: { skin: '#b9784f', hair: '#231815', shirt: '#18314f', style: 'bob' } },

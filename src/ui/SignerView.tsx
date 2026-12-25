@@ -29,6 +29,8 @@ export interface SignerProps {
   className?: string
   /** Drag sideways to walk around the signer. */
   turnable?: boolean
+  /** Tapped, not dragged. The page needs a button for this as well. */
+  onTap?: () => void
   onSign?: (index: number) => void
   onEnd?: () => void
 }
@@ -61,7 +63,8 @@ export function SignerView(p: SignerProps) {
   })
 
   useEffect(() => {
-    const el = canvas.current!
+    const el = canvas.current
+    if (!el) return
     const v: View = {
       canvas: el, time: 0, playing: false, loop: true, speed: 1, yaw: 0, mirrored: false,
       look: castOf('adults')[0].look, framing: 'bust', visible: false, idle: true, dirty: true, size: { w: 0, h: 0 },
@@ -95,8 +98,20 @@ export function SignerView(p: SignerProps) {
     }
   }, [])
 
+  // Without 3D, games still have to hear that the sign is over.
   useEffect(() => {
-    const v = view.current!
+    if (!failed || !tl || play === 'still') return
+    on.current.onSign?.(0)
+    const t = setInterval(() => {
+      if (play === 'once') clearInterval(t)
+      on.current.onEnd?.()
+    }, (Math.min(tl.duration, 20) + 2) * 1000)
+    return () => clearInterval(t)
+  }, [failed, tl, play, p.take])
+
+  useEffect(() => {
+    const v = view.current
+    if (!v) return
     v.timeline = tl
     v.time = play === 'still' && tl?.marks.length ? tl.marks[0].to - 0.12 : 0
     v.playing = play !== 'still' && !!tl
@@ -115,7 +130,8 @@ export function SignerView(p: SignerProps) {
   }, [tl, play, p.take])
 
   useEffect(() => {
-    const v = view.current!
+    const v = view.current
+    if (!v) return
     v.look = castOf(p.age ?? profile.age)[who].look
     v.mirrored = profile.leftHanded
     v.speed = (p.speed ?? 1) * profile.speed * MODES[profile.age].speed
@@ -124,12 +140,13 @@ export function SignerView(p: SignerProps) {
     v.dirty = true
   }, [who, p.age, profile.age, profile.leftHanded, profile.speed, p.speed, p.yaw, framing, turn])
 
-  const drag = useRef<{ x: number; from: number }>(null)
+  const drag = useRef<{ x: number; from: number; moved: boolean }>(null)
   if (failed) {
     return (
       <div className={`signer signer-off ${p.className ?? ''}`}>
-        <p>The 3D signer needs WebGL, and this browser has it switched off.</p>
-        {p.signs?.length === 1 && <p>{SIGNS[p.signs[0]].how}</p>}
+        {/* Portraits are decoration: a page full of the same message helps nobody. */}
+        {play !== 'still' && <p>This browser cannot show the 3D signer{p.signs?.length ? ', so here is the sign in words' : ''}.</p>}
+        {play !== 'still' && p.signs?.map((s, i) => <p key={i}>{p.signs!.length > 1 && `${i + 1}. `}{SIGNS[s].how}</p>)}
       </div>
     )
   }
@@ -140,11 +157,19 @@ export function SignerView(p: SignerProps) {
       className={['signer', p.turnable && 'turnable', p.className].filter(Boolean).join(' ')}
       {...(p.turnable && {
         onPointerDown: (e) => {
-          drag.current = { x: e.clientX, from: turn }
+          drag.current = { x: e.clientX, from: turn, moved: false }
           e.currentTarget.setPointerCapture(e.pointerId)
         },
-        onPointerMove: (e) => drag.current && setTurn(drag.current.from + (drag.current.x - e.clientX) * 0.6 * (profile.leftHanded ? -1 : 1)),
-        onPointerUp: () => (drag.current = null),
+        onPointerMove: (e) => {
+          const d = drag.current
+          if (!d) return
+          d.moved ||= Math.abs(d.x - e.clientX) > 6
+          if (d.moved) setTurn(d.from + (d.x - e.clientX) * 0.6 * (profile.leftHanded ? -1 : 1))
+        },
+        onPointerUp: () => {
+          if (drag.current && !drag.current.moved) p.onTap?.()
+          drag.current = null
+        },
         onPointerCancel: () => (drag.current = null),
       })}
     />
