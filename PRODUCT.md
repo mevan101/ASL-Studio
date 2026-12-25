@@ -18,7 +18,7 @@ Free, open-source web app that teaches American Sign Language by watching you si
 - Work with no camera too: every camera exercise has a non-camera alternative.
 
 ## Constraints
-- Free to use and host: static site, no accounts, no server of our own, no paid API. A free outside counter keeps three totals: people, visits and time.
+- Free to use and host: static site, no server of our own, no paid API. Nobody needs an account. The optional one (Firebase, free plan) only carries progress to another device, and is never offered to children. A free outside counter keeps three totals: people, visits and time.
 - Camera frames never leave the device.
 - Deaf community first: ASL is a complete language. Point learners to Deaf teachers and native-signer video. Never claim that the app replaces them or certifies anyone.
 - Capital-D Deaf for the cultural community.

@@ -4,9 +4,11 @@ import { ALL_LESSONS, lessonsFor, pathFor } from './data/paths'
 import { buildLesson } from './data/exercises'
 import { SIGNS, word } from './data/signs'
 import { Learn } from './screens/Learn'
+import { startCloud } from './state/cloud'
 import { canSave, get, set, useProfile } from './state/store'
 import { numbers, tell } from './state/visits'
 import { useRoute } from './ui/route'
+import { finished } from './ui/Stickers'
 
 const lessonPage = () => import('./screens/Lesson')
 const Player = lazy(() => lessonPage().then((m) => ({ default: m.Player })))
@@ -19,8 +21,11 @@ const Talk = lazy(() => import('./screens/Talk').then((m) => ({ default: m.Talk 
 const SceneRoute = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SceneRoute })))
 const SayPage = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SayPage })))
 const IdiomPage = lazy(() => import('./screens/IdiomPage').then((m) => ({ default: m.IdiomPage })))
+const Welcome = lazy(() => import('./screens/Welcome').then((m) => ({ default: m.Welcome })))
+const Privacy = lazy(() => import('./screens/Privacy').then((m) => ({ default: m.Privacy })))
 const You = lazy(() => import('./screens/You').then((m) => ({ default: m.You })))
 
+const ISSUES = 'https://github.com/mevan101/ASL-Studio/issues'
 const TABS = [
   { path: '', label: 'Learn', icon: GraduationCap },
   { path: 'talk', label: 'Talk', icon: ChatsCircle },
@@ -60,6 +65,7 @@ export function App() {
   const [page, id] = useRoute()
   // Counts the visit wherever somebody starts. No counter, no problem.
   useEffect(() => void numbers().catch(() => {}), [])
+  useEffect(startCloud, [])
   return <Safe at={`${page}/${id}`}><Pages /></Safe>
 }
 
@@ -78,7 +84,7 @@ function Pages() {
   useEffect(() => {
     scrollTo(0, 0)
     const lesson = ALL_LESSONS.find((l) => l.id === id)
-    const name = page === 'lesson' ? lesson?.title : page === 'dictionary' && SIGNS[id] ? word(SIGNS[id]) : TABS.find((t) => t.path === page)?.label
+    const name = page === 'lesson' ? lesson?.title : page === 'dictionary' && SIGNS[id] ? word(SIGNS[id]) : page === 'welcome' ? 'Welcome' : page === 'privacy' ? 'Privacy' : TABS.find((t) => t.path === page)?.label
     document.title = page && name ? `${name} · ASL Studio` : 'ASL Studio: learn American Sign Language by signing'
   }, [page, id])
 
@@ -87,6 +93,8 @@ function Pages() {
   }
   if (page === 'talk' && id) return <Suspense fallback={<Loading />}><SceneRoute key={id} id={id} /></Suspense>
   if (page === 'play' && id) return <Suspense fallback={<Loading />}><Game key={id} id={id} /></Suspense>
+
+  if (page === 'welcome') return <Suspense fallback={<Loading />}><Welcome /></Suspense>
 
   const tab = page === 'mirror' ? 'practice' : page === 'say' || page === 'idiom' ? 'talk' : page
   return (
@@ -112,6 +120,7 @@ function Pages() {
             : page === 'idiom' ? <IdiomPage key={id} id={id} />
             : page === 'mirror' ? <MirrorPage />
             : page === 'you' ? <You />
+            : page === 'privacy' ? <Privacy />
             : <Learn />}
         </Suspense>
       </main>
@@ -124,7 +133,11 @@ function Pages() {
 function Visits() {
   const [text, setText] = useState('')
   useEffect(() => void numbers().then((n) => setText(tell(n))).catch(() => {}), [])
-  return <footer className="visits">{text && <p title="Counted without names or cookies">{text}</p>}</footer>
+  return (
+    <footer className="visits">
+      <p>{text && <span title="Counted without names or cookies">{text} · </span>}<a href="#/privacy">Privacy</a> · <a href={`${ISSUES}/new`} target="_blank" rel="noreferrer">Tell us what is wrong</a></p>
+    </footer>
+  )
 }
 const Loading = () => <div className="loading" role="status">Setting up the studio</div>
 
@@ -137,10 +150,11 @@ function LessonRoute({ id }: { id: string }) {
       exercises={useLesson(l)} title={l.title} paper={l.unit.paper} cast={Math.max(0, pathFor(age).indexOf(l.unit))}
       onFinish={(s) => {
         const old = get().lessons[l.id]?.stars ?? 0
+        const had = finished(l.unit, get().lessons)
         set((p) => ({ started: true, lessons: { ...p.lessons, [l.id]: { stars: Math.max(old, s.stars) as 1 | 2 | 3, at: Date.now() } } }))
         const at = mine.findIndex((x) => x.id === id)
         const next = at < 0 ? undefined : mine[at + 1]
-        return { next: next && { label: 'Next lesson', path: `lesson/${next.id}` } }
+        return { sticker: !had && finished(l.unit, get().lessons) ? l.unit : undefined, next: next && { label: 'Next lesson', path: `lesson/${next.id}` } }
       }}
     />
   )

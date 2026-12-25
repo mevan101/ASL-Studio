@@ -112,6 +112,7 @@ export function SignPage({ id }: { id: string }) {
               <a href={`https://www.signingsavvy.com/search/${query}`} target="_blank" rel="noreferrer">Signing Savvy<ArrowSquareOut size={16} weight="bold" aria-hidden /></a> or{' '}
               <a href={`https://www.signasl.org/sign/${query.replace(/%20/g, '-')}`} target="_blank" rel="noreferrer">SignASL<ArrowSquareOut size={16} weight="bold" aria-hidden /></a>.
               Signs vary by region, age and community.
+              Does ours look wrong? <a href={`https://github.com/mevan101/ASL-Studio/issues/new?title=${encodeURIComponent(`Sign: ${word(s)}`)}&body=${encodeURIComponent('What looks wrong, and how do you sign it? A link to a video helps a lot.')}`} target="_blank" rel="noreferrer">Tell us<ArrowSquareOut size={16} weight="bold" aria-hidden /></a>.
             </p>
             {m && <p className="also">{m.due <= Date.now() ? 'Ready for review now.' : `Next review ${new Date(m.due).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}.`}</p>}
           </div>

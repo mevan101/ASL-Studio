@@ -99,7 +99,7 @@ function TypeIt() {
 /** One phrase, large enough to read across a counter. */
 export function SayPage({ id }: { id: string }) {
   const p = phrase(id)
-  if (!p) return <p className="loading">That phrase does not exist. <a href="#/talk">See all phrases</a></p>
+  if (!p) return <div className="loading"><h1>That phrase does not exist</h1><p><a className="btn btn-soft" href="#/talk">See all phrases</a></p></div>
   return (
     <Cast value={1}>
       <div className="sign-page say paper-sky">
@@ -117,7 +117,7 @@ export function SayPage({ id }: { id: string }) {
 
 export function SceneRoute({ id }: { id: string }) {
   const scene = SCENES.find((s) => s.id === id)
-  if (!scene) return <main><h1 className="loading">That conversation does not exist. <a href="#/talk">See all conversations</a></h1></main>
+  if (!scene) return <main className="loading"><h1>That conversation does not exist</h1><p><a className="btn btn-soft" href="#/talk">See all conversations</a></p></main>
   return <Play scene={scene} />
 }
 

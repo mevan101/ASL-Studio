@@ -7,6 +7,8 @@ Only needed when a sentence, sign or hint changes. The recordings live in public
     npx tsx scripts/voice-lines.ts > lines.json
     python scripts/voice.py lines.json <folder with the two model files> [--all]
 
+Each age mode has a voice of its own: adults in public/voice/, the others in a folder beside it.
+There is no child in the model, so the kids' voice is a bright adult one, raised a little.
 Without --all it records only what is missing. Needs ffmpeg for the MP3s.
 """
 import json
@@ -17,8 +19,14 @@ from pathlib import Path
 
 import numpy as np
 
-VOICE = 'af_heart'
-SPEED = 0.92  # unhurried, but not slow motion
+# folder: (voice, speed for sentences, raise pitch and size of the voice by, kbit/s)
+# Seniors get the lowest one: hearing usually fades from the high notes down.
+VOICES = {
+    '': ('af_heart', 0.92, 1, 64),
+    'kids': ('af_bella', 0.9, 1.14, 40),
+    'teens': ('am_puck', 0.96, 1.04, 40),
+    'seniors': ('am_michael', 0.84, 0.95, 40),
+}
 ALONE = 1.0  # one word gets slurred when it is slowed down (compared with a speech recogniser)
 OUT = Path(__file__).parent.parent / 'public' / 'voice'
 # Words that are read wrongly, or swallowed, when they stand alone.
@@ -44,8 +52,10 @@ def setup(models):
     kokoro = Kokoro.from_session(ort.InferenceSession(f'{models}/kokoro-v1.0.onnx', o), f'{models}/voices-v1.0.bin')
 
 
-def speak(text):
-    voice, speed = VOICE, SPEED if ' ' in text else PACE.get(text.lower(), ALONE)
+def speak(text, folder=''):
+    voice, pace, lift, _ = VOICES[folder]
+    # Lifting plays it faster, so it is spoken slower first.
+    speed = (pace if ' ' in text else PACE.get(text.lower(), ALONE)) / lift
     if text in SOUNDS:
         audio, rate = kokoro.create(SOUNDS[text], voice=voice, speed=speed, is_phonemes=True)
     else:
@@ -61,26 +71,28 @@ def speak(text):
     fade = np.linspace(0, 1, rate // 100)
     audio[:len(fade)] *= fade
     audio[-len(fade) * 3:] *= np.linspace(1, 0, len(fade) * 3)
-    return audio, rate
+    return audio, round(rate * lift)
 
 
 def record(item):
-    file, text = item
-    audio, rate = speak(text)
+    folder, file, text = item
+    audio, rate = speak(text, folder)
     subprocess.run(
-        ['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', str(OUT / file)],
+        ['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', f'{VOICES[folder][3]}k', '-map_metadata', '-1', str(OUT / folder / file)],
         input=audio.astype(np.float32).tobytes(), check=True,
     )
-    return file
+    return f'{folder}/{file}'
 
 
 if __name__ == '__main__':
     lines = json.loads(Path(sys.argv[1]).read_text())
-    OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob('*.mp3'):
-        if old.name not in lines:
-            old.unlink()
-    todo = [x for x in lines.items() if '--all' in sys.argv or not (OUT / x[0]).exists()]
+    todo = []
+    for folder in VOICES:
+        (OUT / folder).mkdir(parents=True, exist_ok=True)
+        for old in (OUT / folder).glob('*.mp3'):
+            if old.name not in lines:
+                old.unlink()
+        todo += [(folder, *x) for x in lines.items() if '--all' in sys.argv or not (OUT / folder / x[0]).exists()]
     with ProcessPoolExecutor(4, initializer=setup, initargs=(sys.argv[2],)) as pool:
         for n, file in enumerate(pool.map(record, todo, chunksize=4), 1):
             print(f'{n}/{len(todo)} {file}', flush=True)

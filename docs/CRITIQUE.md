@@ -68,6 +68,15 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 - **The first draft of the dog story sent children the wrong way.** Signing HOUSE took them to the tree. Now a test signs every fork of every story, for each age and either hand. That test uses our own 3D signer, not real people.
 - **Sixteen games is a lot to choose from.** They are now grouped by what you feel like doing. Nobody outside the project has told us whether that helps.
 
+## Accounts, voices and the welcome, and what worries us about them
+
+- **Browsers without 3D used to crash.** The second signer on a page took the whole page down. We only found it by letting a robot play the lessons in such a browser. Those people now get the sign in words, which is a poor way to learn a language of movement.
+- **Accounts are a promise.** Once we hold somebody's email, somebody has to answer when they ask about it. That is why they are off by default, optional, and hold so little.
+- **Teenagers under 16 cannot have an account.** That shuts out part of our own teens mode. The other choice was collecting children's data without being able to ask a parent properly.
+- **An age question can be lied to.** Ours is asked neutrally and remembered, which is what the guidance asks for. It is not proof.
+- **The kids' voice is not a child.** It is an adult computer voice raised a little. No child, teenager or older person has told us what they think of theirs.
+- **Stickers, confetti and "3 in a row" reward finishing, not signing well.** They are there to make it fun. They must never become a reason to feel guilty, so nothing is taken away for a missed day.
+
 ## Smaller complaints
 
 - Long lessons went from 25 steps to 21 at most, and half have 11 or fewer. The alphabet lessons are still the longest.

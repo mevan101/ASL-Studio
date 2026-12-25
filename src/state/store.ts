@@ -38,7 +38,14 @@ export interface Profile {
   /** Which parts of signs the camera coach had to correct. */
   parts: Partial<Record<Param, { ok: number; fix: number }>>
   best: Record<string, number>
+  /** Whose voice reads the English: the one of the age mode, or always the same. */
+  voice: 'match' | Age
+  /** When a setting last changed, and when everything was last erased. Two devices use these to agree. */
+  settled: number
+  wiped: number
 }
+/** Choices that belong to the person, not to the device in front of them. */
+export const SETTINGS = ['age', 'leftHanded', 'oneHand', 'speed', 'signer', 'goal'] as const satisfies (keyof Profile)[]
 
 /** The people you learn with. */
 export const castOf = (age: Age) => MODES[age].cast
@@ -46,16 +53,45 @@ export const mode = () => MODES[state.age]
 export const useMode = () => MODES[useProfile().age]
 
 const KEY = 'asl-studio'
-const fresh = (): Profile => ({
+export const fresh = (): Profile => ({
   v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', sound: 'off', hints: false, speed: 1, name: '', signer: 'mix', goal: 30,
-  xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {},
+  xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {}, voice: 'match', settled: 0, wiped: 0,
 })
 
-const tidy = (p: Profile): Profile => (MODES[p.age] ? p : { ...p, age: 'adults' })
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+const count = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0
+/** Keeps the entries that make sense. */
+const only = <T,>(x: unknown, ok: (v: unknown) => boolean) => (isObject(x) ? Object.fromEntries(Object.entries(x).filter(([, v]) => ok(v))) : {}) as Record<string, T>
+/**
+ * Turns whatever was saved, loaded from a file or fetched into a profile the app can show.
+ * One damaged field must never cost somebody the rest, or leave them with an empty page.
+ */
+export function mend(raw: unknown): Profile {
+  const f = fresh()
+  if (!isObject(raw)) return f
+  const pick = <K extends keyof Profile>(k: K, ok: (v: unknown) => boolean) => (ok(raw[k]) ? raw[k] : f[k]) as Profile[K]
+  const among = (...list: unknown[]) => (v: unknown) => list.includes(v)
+  const flag = among(true, false)
+  const age = pick('age', (v) => typeof v === 'string' && Object.hasOwn(MODES, v))
+  return {
+    v: 1, age, started: pick('started', flag), leftHanded: pick('leftHanded', flag), oneHand: pick('oneHand', flag), hints: pick('hints', flag),
+    camera: pick('camera', among('on', 'off', 'ask')), mirror: pick('mirror', among('small', 'big', 'hidden')), sound: pick('sound', among('off', 'words', 'all')),
+    speed: pick('speed', (v) => count(v) && v >= 0.3 && v <= 2), goal: pick('goal', (v) => count(v) && v >= 5 && v <= 500),
+    name: pick('name', (v) => typeof v === 'string' && v.length <= 40), xp: pick('xp', count),
+    signer: pick('signer', (v) => v === 'mix' || (count(v) && Number.isInteger(v) && v < MODES[age].cast.length)),
+    voice: pick('voice', (v) => v === 'match' || (typeof v === 'string' && Object.hasOwn(MODES, v))),
+    settled: pick('settled', count), wiped: pick('wiped', count),
+    days: only(raw.days, count),
+    lessons: only(raw.lessons, (v) => isObject(v) && among(1, 2, 3)(v.stars) && count(v.at)),
+    memory: only(raw.memory, (v) => isObject(v) && [v.gap, v.due, v.seen, v.missed].every(count)),
+    parts: only(raw.parts, (v) => isObject(v) && count(v.ok) && count(v.fix)) as Profile['parts'],
+    best: only(raw.best, count),
+  }
+}
 function read(): Profile {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return raw?.v === 1 ? tidy({ ...fresh(), ...raw }) : fresh()
+    return raw?.v === 1 ? mend(raw) : fresh()
   } catch {
     return fresh()
   }
@@ -66,8 +102,14 @@ const subs = new Set<() => void>()
 export let canSave = true
 
 export const get = () => state
+export const subscribe = (f: () => void) => {
+  subs.add(f)
+  return () => void subs.delete(f)
+}
 export function set(change: Partial<Profile> | ((p: Profile) => Partial<Profile>)) {
-  state = { ...state, ...(typeof change === 'function' ? change(state) : change) }
+  const c = typeof change === 'function' ? change(state) : change
+  const settled = c.settled ?? (SETTINGS.some((k) => k in c && c[k] !== state[k]) ? Date.now() : state.settled)
+  state = { ...state, ...c, settled }
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
     canSave = true
@@ -82,7 +124,7 @@ if (typeof window !== 'undefined')
     state = read()
     subs.forEach((f) => f())
   })
-export const useProfile = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), get, get)
+export const useProfile = () => useSyncExternalStore(subscribe, get, get)
 
 // ---- days ----
 const DAY = 86_400_000
@@ -137,11 +179,12 @@ export const exportProfile = () => JSON.stringify(state, null, 2)
 export function importProfile(text: string): boolean {
   try {
     const p = JSON.parse(text)
-    if (p?.v !== 1 || typeof p.xp !== 'number' || typeof p.lessons !== 'object') return false
-    set(tidy({ ...fresh(), ...p }))
+    if (p?.v !== 1 || typeof p.xp !== 'number' || !isObject(p.lessons)) return false
+    set(mend(p))
     return true
   } catch {
     return false
   }
 }
-export const resetProfile = () => set({ ...fresh() })
+/** Remembers when, so that another device does not bring it all back. */
+export const resetProfile = () => set({ ...fresh(), wiped: Date.now() })

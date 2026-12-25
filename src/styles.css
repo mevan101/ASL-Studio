@@ -521,7 +521,7 @@ html:is([data-age='kids'], [data-age='seniors']) .scenes { grid-template-columns
 .dict { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .dict > section { display: grid; gap: 1.1rem; margin-top: 1.5rem; }
 .dict-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
-.search { display: flex; align-items: center; gap: 0.7rem; flex: 1 1 280px; max-width: 460px; min-height: 60px; padding: 0 1.3rem; border-radius: 99px; background: var(--mist); }
+.search { display: flex; align-items: center; gap: 0.7rem; flex: 1 1 280px; min-width: 0; max-width: min(460px, 100%); min-height: 60px; padding: 0 1.3rem; border-radius: 99px; background: var(--mist); }
 .search:focus-within { outline: 3px solid var(--ink); }
 .search input { flex: 1; min-width: 0; min-height: 56px; border: 0; background: none; font-size: 1.15rem; outline: none; }
 .search input::placeholder { color: var(--ink-2); opacity: 1; }
@@ -749,3 +749,58 @@ html:is([data-age='kids'], [data-age='seniors']) .scenes { grid-template-columns
   .journey-tell { grid-template-rows: minmax(120px, 1fr) auto auto; gap: 0.4rem; }
   .journey-pick:has(.cam) { grid-template-rows: auto auto minmax(150px, 1fr); gap: 0.4rem; }
 }
+
+/* ---- welcome ---- */
+.welcome { transition: background-color 400ms; }
+.welcome .icon-btn:disabled { visibility: hidden; }
+.welcome-in { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; min-height: min-content; }
+.welcome-signer { position: relative; min-height: 220px; animation: rise 420ms var(--out); }
+.welcome-signer .signer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.welcome-text { align-self: center; display: grid; gap: 1.3rem; justify-items: start; padding-bottom: 2rem; animation: rise 320ms var(--out); }
+.welcome-text .ages { max-width: 36rem; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; width: 100%; max-width: 32rem; }
+.picks button { display: grid; justify-items: center; align-content: center; gap: 0.6rem; min-height: 150px; padding: 1rem; border: 0; border-radius: var(--r-l); background: rgb(255 255 255 / 0.5); font: 680 1.25rem/1.2 var(--display); transition: background-color 160ms, transform 200ms var(--out); }
+.picks button[aria-pressed='true'] { background: #fff; }
+@media (hover: hover) { .picks button:not([aria-pressed='true']):hover { background: rgb(255 255 255 / 0.72); } }
+.picks button:active { transform: scale(0.97); }
+.hero-more { position: absolute; right: 0; top: 0; z-index: 1; }
+
+/* ---- celebrations ---- */
+.confetti { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -40px; background: var(--paper); outline: 2px solid #fff; animation: flutter linear both; }
+@keyframes flutter { to { transform: translate3d(var(--drift), calc(100dvh + 80px), 0) rotate(var(--turn)) rotateX(var(--turn)); } }
+.run { display: inline-block; margin-left: 0.6rem; padding: 0.15rem 0.7rem 0.2rem; border-radius: 99px; background: var(--good); color: #fff; font-size: 1rem; vertical-align: 0.15em; animation: pop 320ms var(--out); }
+.sticker { display: block; width: 104px; aspect-ratio: 1; border: 5px solid #fff; border-radius: 50%; background: linear-gradient(var(--paper) 0 55%, var(--paper-lit) 80%, var(--paper-low)); overflow: hidden; }
+.sticker .signer { width: 100%; height: 100%; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 1rem 0.6rem; width: 100%; margin-top: 1rem; }
+.stickers li { display: grid; justify-items: center; gap: 0.3rem; font: 640 1rem/1.2 var(--display); text-align: center; }
+.stickers .sticker { border-color: var(--mist); }
+.stickers li:nth-child(odd) .sticker { rotate: -4deg; }
+.stickers li:nth-child(3n) .sticker { rotate: 5deg; }
+.sticker-new { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.4rem 0.7rem 0.7rem; border-radius: 99px; background: #fff; text-decoration: none; }
+.sticker-new .sticker { flex: none; width: 84px; animation: stick 700ms 400ms var(--out) both; }
+.sticker-new b { display: block; font: 720 1.2rem/1.2 var(--display); }
+@keyframes stick { from { scale: 2.4; rotate: -40deg; opacity: 0; } }
+
+/* ---- account and privacy ---- */
+.account { display: grid; gap: 0.8rem; justify-items: start; }
+.account label { display: grid; gap: 0.3rem; width: min(100%, 22rem); font-weight: 600; }
+.account input { min-height: 50px; padding: 0 1rem; border: 2px solid var(--line); border-radius: var(--r-s); background: #fff; }
+.account input:focus-visible { border-color: var(--ink); }
+.account :is(p, .account-say):empty { display: none; }
+.account-say { color: var(--bad); font-weight: 600; }
+.privacy { max-width: 46rem; margin-inline: auto; }
+.privacy section { margin-top: 2rem; }
+.privacy p { margin-top: 0.6rem; max-width: 42em; }
+@media (max-width: 900px) {
+  /* The signer is the point of this page, and the welcome asks the same question. */
+  .hero .ages { display: none; }
+  .welcome-in { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 1fr) auto; gap: 0.6rem; }
+  .welcome-text { gap: 0.9rem; padding-bottom: 1.2rem; }
+  .picks button { min-height: 120px; font-size: 1.1rem; }
+}
+@media (max-height: 560px) and (min-width: 600px) {
+  .welcome-in { grid-template-columns: 0.7fr 1fr; grid-template-rows: 1fr; }
+  .picks button { min-height: 90px; }
+}
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

@@ -6,3 +6,4 @@ public/mediapipe
 .impeccable
 *.tsbuildinfo
 __pycache__
+*-debug.log

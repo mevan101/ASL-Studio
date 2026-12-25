@@ -6,6 +6,7 @@
 | Generic hand model from WebXR Input Profiles (© Amazon) | `public/hands/right.glb` | MIT |
 | Spoken words, recorded with the Kokoro-82M voice model (hexgrad) | `public/voice/`, made by `scripts/voice.py` | Apache-2.0 |
 | three.js | npm | MIT |
+| Firebase JavaScript SDK (only used when accounts are switched on) | npm | Apache-2.0 |
 | React | npm | MIT |
 | Phosphor Icons | npm | MIT |
 | Gabarito, Atkinson Hyperlegible Next | npm (`@fontsource-variable`) | SIL OFL 1.1 |

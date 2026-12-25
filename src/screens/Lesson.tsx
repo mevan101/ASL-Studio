@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Copy, HandWaving, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Paper } from '../data/course'
+import type { Paper, Unit } from '../data/course'
 import type { Exercise } from '../data/exercises'
 import { ENGLISH_IDIOM, IDIOM } from '../data/idioms'
 import { said, SIGNS } from '../data/signs'
@@ -8,8 +8,10 @@ import { applause } from '../signer/applause'
 import { addXp, mode, remember } from '../state/store'
 import { buzz, Button, Stars } from '../ui/bits'
 import { go } from '../ui/route'
+import { Confetti } from '../ui/Confetti'
 import { NoCam } from '../ui/Me'
 import { Cast, SignerView } from '../ui/SignerView'
+import { Sticker } from '../ui/Stickers'
 import { SoundButton } from '../ui/SoundButton'
 import { hush, say, tone } from '../ui/sound'
 import { ExerciseView, type Result } from './Exercises'
@@ -31,6 +33,8 @@ interface End {
   next?: { label: string; path: string }
   /** Text the learner can copy to show friends. */
   share?: string
+  /** The unit this lesson completed. */
+  sticker?: Unit
 }
 const opened = Date.now()
 let rested = opened
@@ -51,6 +55,8 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
   const [noCam, setNoCam] = useState(false)
   const [end, setEnd] = useState<Summary & End>()
   const tally = useRef({ xp: 0, missed: 0, first: [] as boolean[], again: new Set<Exercise>() })
+  /** Right answers in a row, at the first try. */
+  const [run, setRun] = useState(0)
   const main = useRef<HTMLElement>(null)
   const ex = queue[at]
   const passive = ex && (ex.kind === 'note' || ex.kind === 'watch')
@@ -70,6 +76,7 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
     const t = tally.current
     const id = signOf(ex)
     if (result.right) t.xp += 2
+    if (result.right !== null) setRun((n) => (result.right && !t.again.has(ex) ? n + 1 : 0))
     if (result.right !== null) tone(result.right ? 'good' : 'miss')
     const text = spoken(ex)
     if (text) say(text)
@@ -150,7 +157,7 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
                       {result.right ? <HandWaving size={30} weight="fill" /> : result.right === null ? <ArrowRight size={28} weight="bold" /> : <X size={28} weight="bold" />}
                     </span>
                     <div>
-                      <strong>{result.title}</strong>
+                      <strong>{result.title}{result.right && run >= 3 && <span className="run" key={run}>{run} in a row</span>}</strong>
                       {result.detail && <p>{result.detail}</p>}
                     </div>
               </div>
@@ -181,6 +188,7 @@ function Applause({ title, exercises, end, home }: {
   const signs = [...new Set(exercises.map(signOf).filter((s): s is string => !!s))]
   return (
     <div className="applause">
+      <Confetti />
       <div className="applause-text">
         <h1>{title}: done!</h1>
         <p className="lede">This is applause in ASL: hands up, and twist. Wave back.</p>
@@ -189,6 +197,12 @@ function Applause({ title, exercises, end, home }: {
           <p className="applause-signs">
             <Check size={18} weight="bold" aria-hidden /> You practised {signs.slice(0, 8).map((s) => said(SIGNS[s])).join(', ')}{signs.length > 8 && ' and more'}.
           </p>
+        )}
+        {end.sticker && (
+          <a className={`sticker-new paper-${end.sticker.paper}`} href="#/you">
+            <Sticker unit={end.sticker} />
+            <span><b>New sticker: {end.sticker.title}</b>You finished every lesson in it. See your collection.</span>
+          </a>
         )}
         {rest > 0 && <p className="hook">You have been signing for a while. Shake out your hands, get a drink and come back later.</p>}
         <div className="row">

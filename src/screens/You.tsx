@@ -5,7 +5,9 @@ import { AGES, MODES } from '../data/ages'
 import { lessonsFor } from '../data/paths'
 import { castOf, dayBefore, dayKey, exportProfile, importProfile, resetProfile, set, streak, useProfile } from '../state/store'
 import { Button, Choice, PART_ICON } from '../ui/bits'
+import { Account } from '../ui/Account'
 import { SignerView } from '../ui/SignerView'
+import { StickerBook } from '../ui/Stickers'
 import { sayNow, setSound } from '../ui/sound'
 
 const TIP: Record<Param, string> = {
@@ -15,6 +17,8 @@ const TIP: Record<Param, string> = {
   move: 'Make movements a little bigger and slower than feels natural.',
   face: 'Exaggerate your eyebrows. It feels silly and looks right.',
 }
+
+const VOICE = { kids: 'Bright', teens: 'Young', adults: 'Warm', seniors: 'Low and slow' }
 
 export function You() {
   const p = useProfile()
@@ -70,6 +74,11 @@ export function You() {
         <Choice label="Daily goal" value={p.goal} onChange={(goal) => set({ goal })} options={[{ value: 20, label: 'Easy, 20 XP' }, { value: 30, label: 'Steady, 30 XP' }, { value: 60, label: 'Serious, 60 XP' }]} />
       </section>
 
+      <section aria-labelledby="stickers">
+        <h2 id="stickers">Your stickers</h2>
+        <StickerBook />
+      </section>
+
       <section aria-labelledby="coach">
         <h2 id="coach">What your coach sees</h2>
         {parts.length ? (
@@ -92,6 +101,7 @@ export function You() {
           <Choice label="Who is learning" value={p.age} onChange={(age) => set({ age })} options={AGES.map((a) => ({ value: a.id, label: `${a.name}, ${a.span}` }))} />
           <p>{MODES[p.age].gives} Your progress stays when you switch.</p>
         </div>
+        <Account />
         <div className="set">
           <h3>I sign with my</h3>
           <Choice label="I sign with my" value={p.leftHanded ? 'left' : 'right'} onChange={(v) => set({ leftHanded: v === 'left' })} options={[{ value: 'left', label: 'Left hand' }, { value: 'right', label: 'Right hand' }]} />
@@ -123,6 +133,12 @@ export function You() {
             Switch sound on to hear the English word while you watch a sign.
           </p>
           {p.sound !== 'off' && (
+            <>
+              <Choice label="Voice" value={p.voice} onChange={(voice) => (set({ voice }), sayNow('Hello'))} options={[{ value: 'match', label: `Same as mode (${MODES[p.age].name})` }, ...AGES.map((a) => ({ value: a.id, label: VOICE[a.id] }))]} />
+              <p>The lowest voice is often the easiest one if your hearing has changed.</p>
+            </>
+          )}
+          {p.sound !== 'off' && (
             <div className="row">
               <Choice label="Coach's hints" value={p.hints ? 'say' : 'show'} onChange={(v) => set({ hints: v === 'say' })} options={[{ value: 'show', label: 'Show hints' }, { value: 'say', label: 'Say hints too' }]} />
               <Button kind="soft" onClick={() => sayNow('Move your hand up to your chin')}>Hear an example</Button>
@@ -142,7 +158,7 @@ export function You() {
         </div>
         <div className="set">
           <h3>Your data</h3>
-          <p>Progress is kept in this browser only. Save a copy to move it to another device.</p>
+          <p>Save a copy of your progress as a file, or load one from another device.</p>
           <div className="row">
             <Button kind="soft" icon={DownloadSimple} onClick={save}>Save a copy</Button>
             <Button kind="soft" icon={UploadSimple} onClick={() => file.current?.click()}>Load a copy</Button>
