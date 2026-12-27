@@ -15,7 +15,7 @@ const base = new URL(import.meta.env.BASE_URL, globalThis.document?.baseURI ?? '
 /** The models look at 192 to 256 pixel crops, so a smaller copy is as good and much quicker to make and send. */
 const LOOK_WIDTH = 640
 const shrink = (v: HTMLVideoElement): ImageBitmapOptions =>
-  v.videoWidth > LOOK_WIDTH ? { resizeWidth: LOOK_WIDTH, resizeHeight: Math.round((v.videoHeight * LOOK_WIDTH) / v.videoWidth), resizeQuality: 'medium' } : {}
+  v.videoWidth > LOOK_WIDTH ? { resizeWidth: LOOK_WIDTH, resizeHeight: Math.round((v.videoHeight * LOOK_WIDTH) / v.videoWidth), resizeQuality: 'low' } : {}
 
 function onThread<K extends Kind>(kind: K): Promise<Eye<K>> & { end: () => void } {
   const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })

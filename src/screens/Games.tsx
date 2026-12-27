@@ -22,11 +22,12 @@ import { Player } from './Lesson'
 import { Beat, Match, Spot, StoryPlayer } from './MoreGames'
 import { Charades, Odd, Quests, QuickAnswer } from './PlayGames'
 import { CALM, GAMES } from './Practice'
+import { STORIES } from '../data/stories'
 
 export function Game({ id }: { id: string }) {
   const [round, setRound] = useState(0)
   useEffect(() => {
-    const name = GAMES.find((g) => g.id === id)?.name ?? (SIGNS[id] ? word(SIGNS[id]) : 'Practice')
+    const name = GAMES.find((g) => g.id === id)?.name ?? STORIES.find((s) => `story-${s.id}` === id)?.title ?? (SIGNS[id] ? word(SIGNS[id]) : 'Practice')
     document.title = `${name} · ASL Studio`
   }, [id])
   const again = () => setRound(round + 1)
