@@ -83,6 +83,8 @@ function Pages() {
   }, [])
   useEffect(() => {
     scrollTo(0, 0)
+    // Each game names its own page.
+    if (page === 'play' && id) return
     const lesson = ALL_LESSONS.find((l) => l.id === id)
     const name = page === 'lesson' ? lesson?.title : page === 'dictionary' && SIGNS[id] ? word(SIGNS[id]) : page === 'welcome' ? 'Welcome' : page === 'privacy' ? 'Privacy' : TABS.find((t) => t.path === page)?.label
     document.title = page && name ? `${name} · ASL Studio` : 'ASL Studio: learn American Sign Language by signing'

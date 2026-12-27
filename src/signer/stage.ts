@@ -51,7 +51,7 @@ class Stage {
   still = false
 
   private async start() {
-    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     r.setPixelRatio(1)
     r.shadowMap.enabled = true
     r.shadowMap.type = THREE.PCFSoftShadowMap

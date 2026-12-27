@@ -25,6 +25,10 @@ import { CALM, GAMES } from './Practice'
 
 export function Game({ id }: { id: string }) {
   const [round, setRound] = useState(0)
+  useEffect(() => {
+    const name = GAMES.find((g) => g.id === id)?.name ?? (SIGNS[id] ? word(SIGNS[id]) : 'Practice')
+    document.title = `${name} · ASL Studio`
+  }, [id])
   const again = () => setRound(round + 1)
   switch (id) {
     case 'rush': return <Rush key={round} again={again} />

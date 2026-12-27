@@ -30,7 +30,7 @@ export function Me({ className = '' }: { className?: string }) {
   const big = mirror === 'big'
   return (
     <div className={`me ${className}`} data-big={big || undefined}>
-      <CameraPane onFrame={nothing} small />
+      <CameraPane onFrame={nothing} small onSkipCamera={() => set({ mirror: 'hidden' })} />
       <div className="me-bar">
         <button type="button" className="icon-btn" aria-label={big ? 'Make my picture smaller' : 'Make my picture bigger'} onClick={() => set({ mirror: big ? 'small' : 'big' })}>
           {big ? <ArrowsInSimple size={20} weight="bold" /> : <ArrowsOutSimple size={20} weight="bold" />}

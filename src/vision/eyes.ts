@@ -12,6 +12,11 @@ export interface Eyes {
 
 const base = new URL(import.meta.env.BASE_URL, globalThis.document?.baseURI ?? 'http://localhost').href
 
+/** The models look at 192 to 256 pixel crops, so a smaller copy is as good and much quicker to make and send. */
+const LOOK_WIDTH = 640
+const shrink = (v: HTMLVideoElement): ImageBitmapOptions =>
+  v.videoWidth > LOOK_WIDTH ? { resizeWidth: LOOK_WIDTH, resizeHeight: Math.round((v.videoHeight * LOOK_WIDTH) / v.videoWidth), resizeQuality: 'medium' } : {}
+
 function onThread<K extends Kind>(kind: K): Promise<Eye<K>> & { end: () => void } {
   const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   let done: ((a: Answer) => void) | undefined
@@ -27,7 +32,7 @@ function onThread<K extends Kind>(kind: K): Promise<Eye<K>> & { end: () => void 
   })
   const eye: Eye<K> = {
     async see(v, t) {
-      const picture = await createImageBitmap(v)
+      const picture = await createImageBitmap(v, shrink(v))
       const a = await ask({ picture, t }, [picture])
       return (a as { seen: Seen[K] }).seen
     },
