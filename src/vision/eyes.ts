@@ -46,6 +46,7 @@ async function open(): Promise<Eyes> {
     const threads = [onThread('hands'), onThread('face')] as const
     try {
       const [hands, face] = await Promise.all(threads)
+      ends = threads.map((t) => t.end)
       return { hands, face }
     } catch (e) {
       console.warn('Tracking on the page instead of in the background.', e)
@@ -57,10 +58,16 @@ async function open(): Promise<Eyes> {
 }
 
 let eyes: Promise<Eyes> | undefined
+/** Stops the background threads of the models in use. */
+let ends: (() => void)[] = []
 /** Load the models, once. Call it early and the camera starts sooner. */
 export const warmUp = () => (eyes ??= open().catch((e) => {
   eyes = undefined
   throw e
 }))
-/** Forget models that stopped working, so that trying again starts clean. */
-export const forget = () => (eyes = undefined)
+/** Forget models that stopped working, so that trying again starts clean and they stop taking memory. */
+export function forget() {
+  eyes = undefined
+  ends.forEach((end) => end())
+  ends = []
+}
