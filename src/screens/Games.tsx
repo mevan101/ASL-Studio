@@ -294,7 +294,8 @@ function Catch({ again }: { again: () => void }) {
     if (!on || over) return
     const key = (e: KeyboardEvent) => {
       const o = options[Number(e.key) - 1]
-      if (o) pick(o)
+      // A held key repeats, and each answer brings a new sign: one press is one answer.
+      if (o && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) pick(o)
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
