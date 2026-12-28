@@ -10,6 +10,7 @@ video.setAttribute('aria-hidden', 'true')
 let state: TrackerState = { at: 'idle' }
 let tracker: Tracker | undefined
 let users = 0
+let faces = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 const watchers = new Set<() => void>()
 const readers = new Set<(f: Frame) => void>()
@@ -23,6 +24,7 @@ function start() {
   clearTimeout(timer)
   if (tracker) return
   tracker = new Tracker(video, setState, (f) => readers.forEach((r) => r(f)))
+  tracker.readFace = faces > 0
   void tracker.start()
 }
 function stop() {
@@ -32,6 +34,15 @@ function stop() {
 }
 export const camera = {
   video,
+  /** Read the learner's eyebrows until the returned function is called. */
+  readFace() {
+    faces++
+    if (tracker) tracker.readFace = true
+    return () => {
+      faces--
+      if (tracker) tracker.readFace = faces > 0
+    }
+  },
   retry: start,
   use() {
     users++

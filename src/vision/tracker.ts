@@ -2,18 +2,17 @@ import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { BrowLevel } from '../core/brow'
 import type { V3 } from '../core/vec'
 import { type BodyScale, bodyScale, observeHand, type Obs } from '../core/observe'
-import { type FaceSeen, type HandSeen, LOST, type P } from './detect'
+import { type FaceSeen, type HandSeen, type Kind, LOST, type P, type Seen } from './detect'
 import { Keep, mine } from './keep'
-import { type Eyes, forget, warmUp } from './eyes'
+import { type Eye, type Eyes, forget, warmUp } from './eyes'
 import { FaceFinder, WHOLE, type Zone } from './zone'
 
 export interface Frame {
   obs: Obs
   /** Raw hand points in 0..1 of the unmirrored picture, for drawing. */
   hands: { right: boolean; points: NormalizedLandmark[] }[]
+  /** Whether we know where the learner's head is. */
   faceSeen: boolean
-  /** Outline, eyebrows and lips in 0..1 of the unmirrored picture, for drawing. */
-  face?: P[][]
   /** Where the learner's body is in the picture, to draw guides on it. */
   body: BodyScale
   aspect: number
@@ -78,8 +77,16 @@ async function openCamera() {
 
 /** Height of a face in metres, as `bodyScale` has it. */
 const FACE = 0.205
-/** Milliseconds between looks at the face. */
-const FACE_EVERY = 66
+/**
+ * Milliseconds between looks for the head. We do not follow the face: one glance a second tells
+ * where the chin is, and signs are judged from there. Only the eyebrow exercises read a face.
+ */
+const GLANCE = 1000
+const READ = 66
+/** While we do not know where the head is, look a little more often. */
+const SEARCH = 300
+/** Milliseconds a head is taken to be where it was. */
+const HEAD = 5000
 
 /** Owns the camera. Frames are read in place and never stored or sent. */
 export class Tracker {
@@ -93,7 +100,8 @@ export class Tracker {
   private finder = new FaceFinder()
   private lastHands: HandSeen[] = []
   private lastFace: Obs['face']
-  private lines?: P[][]
+  /** Read eyebrows too, for the exercises that are about them. */
+  readFace = false
   /** Counts up whenever tracking starts again, so that an old round stops. */
   private round = 0
   /** Times that tracking or the camera was brought back without asking the learner. */
@@ -155,15 +163,17 @@ export class Tracker {
   }
 
   /**
-   * Hands and face are each looked at as fast as this device can manage, on their own, always
-   * in the newest picture. A slow device skips pictures. It never falls behind.
+   * Hands are looked at as fast as this device can manage, always in the newest picture. A slow device skips pictures. It never falls behind.
    */
   private loop(eyes: Eyes) {
     const v = this.video
     const round = ++this.round
     const stamp = { hands: 0, face: 0 }
     const busy = { hands: false, face: false }
-    let nextFace = 0
+    // The hands come first.
+    let nextFace = performance.now() + 400
+    let head: Awaited<Eyes['face']> | undefined
+    void eyes.face.then((e) => (head = e), (e) => console.warn('No head to measure from.', e))
     const fail = (e: unknown) => {
       if (this.stopped || round !== this.round) return
       this.round++
@@ -178,12 +188,12 @@ export class Tracker {
       if (this.rescues++ < 2) this.track('Waking up the hand tracker').catch(giveUp)
       else giveUp()
     }
-    const look = async <K extends keyof Eyes>(kind: K, zone: Zone, use: (seen: Awaited<ReturnType<Eyes[K]['see']>>, t: number) => void) => {
+    const look = async <K extends Kind>(kind: K, eye: Eye<K>, zone: Zone, use: (seen: Seen[K], t: number) => void) => {
       busy[kind] = true
       const t = (stamp[kind] = Math.max(stamp[kind] + 1, performance.now()))
       try {
-        const seen = await eyes[kind].see(v, t, zone)
-        if (!this.stopped && round === this.round) use(seen as Awaited<ReturnType<Eyes[K]['see']>>, t)
+        const seen = await eye.see(v, t, zone)
+        if (!this.stopped && round === this.round) use(seen, t)
       } catch (e) {
         fail(e)
       }
@@ -193,12 +203,14 @@ export class Tracker {
     const step = () => {
       if (this.stopped || round !== this.round) return
       if (v.readyState >= 2 && v.videoWidth && !document.hidden) {
-        if (!busy.hands) void look('hands', WHOLE, (seen, t) => this.sawHands(seen, t))
-        if (!busy.face && performance.now() >= nextFace) {
-          // The face moves less than the hands: 15 looks a second are plenty, and on a slow
-          // device it rests as long as it worked, so the hands get their turn.
+        if (!busy.hands) void look('hands', eyes.hands, WHOLE, (seen, t) => this.sawHands(seen, t))
+        if (head && !busy.face && performance.now() >= nextFace) {
           const zone = this.finder.next
-          void look('face', zone, (seen, t) => this.sawFace(seen, t, zone)).then((took) => (nextFace = performance.now() + Math.max(FACE_EVERY - took, took > FACE_EVERY ? took : 0)))
+          void look('face', head, zone, (seen, t) => this.sawFace(seen, t, zone)).then((took) => {
+            const pause = this.readFace ? READ : performance.now() - this.bodyAt < GLANCE * 2 ? GLANCE : SEARCH
+            // On a slow device it rests as long as it worked, so the hands get their turn.
+            nextFace = performance.now() + Math.max(pause - took, took)
+          })
         }
       }
       wait()
@@ -225,9 +237,8 @@ export class Tracker {
     const box = f && { chin: whole(f.box.chin), top: whole(f.box.top), sideA: whole(f.box.sideA), sideB: whole(f.box.sideB) }
     const next = box && bodyScale(box, this.aspect)
     this.finder.saw(box && next && { x: (box.sideA.x + box.sideB.x) / 2, y: (box.chin.y + box.top.y) / 2, size: FACE / next.metres }, this.aspect)
-    this.lines = f?.lines.map((l) => l.map(whole))
     if (!f || !next) return
-    const k = this.body ? 0.35 : 1
+    const k = this.body ? (this.readFace ? 0.35 : 0.7) : 1
     const b = this.body ?? next
     this.body = { metres: b.metres + (next.metres - b.metres) * k, x: b.x + (next.x - b.x) * k, y: b.y + (next.y - b.y) * k }
     this.bodyAt = now
@@ -244,8 +255,8 @@ export class Tracker {
     this.lastHands = once
     const sides = this.sides.label(once.map((h) => ({ x: h.image[9].x, y: h.image[9].y, right: h.right, score: h.score })), now)
     const seen = this.keep.push(once.map((h, i) => ({ h, right: sides[i] })), now, aspect)
-    const faceSeen = now - this.bodyAt < 1800 && !!this.body
-    const obs: Obs = { t: now / 1000, face: faceSeen ? this.lastFace : undefined }
+    const faceSeen = now - this.bodyAt < HEAD && !!this.body
+    const obs: Obs = { t: now / 1000, face: this.readFace && faceSeen ? this.lastFace : undefined }
     const hands: Frame['hands'] = []
     // Without a face, assume a head in the middle of the picture at a normal distance.
     const body = this.body ?? { metres: 0.205 / 0.34, x: aspect / 2, y: 0.5 }
@@ -255,7 +266,7 @@ export class Tracker {
       if (right) obs.right ??= o
       else obs.left ??= o
     })
-    this.onFrame({ obs, hands, faceSeen, face: this.lines, body, aspect })
+    this.onFrame({ obs, hands, faceSeen, body, aspect })
   }
 
   private release() {

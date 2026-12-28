@@ -14,7 +14,8 @@ const EDGE = 0.015
 export function framingTip(f: Pick<Frame, 'faceSeen' | 'body' | 'hands'>, light?: Light): string | undefined {
   if (light && light.all < 38) return 'It is too dark for me. Turn on a light in front of you.'
   if (light?.face !== undefined && light.face < 45 && light.all > light.face + 55) return 'The light is behind you, so I only see your outline. Turn towards it.'
-  if (!f.faceSeen) return "I can't see your face. Get your head and hands in the picture, with some light on your face."
+  // Without a head we cannot tell how far away they are. The hands still work, so only speak up if those are missing too.
+  if (!f.faceSeen) return f.hands.length ? undefined : "I can't see you. Get your head and hands in the picture."
   const face = 0.205 / f.body.metres
   if (face > 0.52) return 'You are very close. Move back so your hands fit too.'
   if (face < 0.12) return 'You are far away. Come closer, so I can see your fingers.'

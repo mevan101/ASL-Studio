@@ -14,6 +14,8 @@ export interface HandObs {
   /** Centre of the palm, metres, in the hand's own space. z is a rough guess from hand size. */
   palm: V3
   points: V3[]
+  /** The hand alone, in right-hand space. */
+  hand: Hand
 }
 export interface FaceObs {
   /** -1 furrowed … 1 raised, relative to the learner's resting face. */
@@ -98,7 +100,7 @@ export function observeHand(image: Hand, world: Hand, isRight: boolean, aspect: 
     (body.y - flat(p[1], 0.5)) * body.metres + SIGNER_CHIN_Y,
     z + canon[i][2],
   ])
-  return { features: handFeatures(canon), frame: handFrame(canon), palm: partOf(points, 'palm'), points }
+  return { hand: canon, features: handFeatures(canon), frame: handFrame(canon), palm: partOf(points, 'palm'), points }
 }
 
 /** The way back: a point in a hand's own space to 0..1 of the unmirrored picture. */

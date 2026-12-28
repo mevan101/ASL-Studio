@@ -8,6 +8,7 @@ import { SIGNS, said, word } from '../data/signs'
 import { useProfile } from '../state/store'
 import { Button, Choice, PART_ICON } from '../ui/bits'
 import { CameraPane } from '../ui/CameraPane'
+import { camera as learner } from '../vision/camera'
 import { Me } from '../ui/Me'
 import { hasPicture, Picture } from '../ui/Picture'
 import { SignCheck } from '../ui/SignCheck'
@@ -375,7 +376,9 @@ function FaceIt({ ex, settle, noCam, onNoCam, result }: ExerciseProps<'face'>) {
   const up = ex.want === 'up'
   const [faces] = useState(() => [{ from: 0, to: ex.signs.length - 1, face: up ? ASK : FURROW, label: '' }])
   const detail = up ? 'Brows up: a yes/no question.' : 'Brows down: who, what, where, when, why.'
-  if (off || !(camera === 'on')) {
+  const reading = !off && camera === 'on'
+  useEffect(() => (reading ? learner.readFace() : undefined), [reading])
+  if (!reading) {
     return (
       <div className="split split-quiz">
         <div className="viewer">

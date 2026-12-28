@@ -1,8 +1,9 @@
 import { ArrowLeft, Check, Eye, SpeakerHigh, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
+import { HOST, spell } from '../data/chat'
 import { phrase, PHRASES, type Reply, type Scene, SCENES, scenesFor, withName } from '../data/talk'
 import { SIGNS } from '../data/signs'
-import { addXp, set, useProfile } from '../state/store'
+import { addXp, castOf, set, useProfile } from '../state/store'
 import { Button } from '../ui/bits'
 import { Me, NoCam } from '../ui/Me'
 import { go } from '../ui/route'
@@ -17,10 +18,19 @@ import { Idioms } from './IdiomPage'
 export function Talk() {
   const { age } = useProfile()
   const kids = age === 'kids'
+  const host = castOf(age)[HOST].name
   return (
     <div className="page talk">
+      <section className="type-it paper-turquoise">
+        <div>
+          <h1>Talk with {host}</h1>
+          <p className="lede">{kids ? `Type something. ${host} signs back.` : 'Say anything, or type it. They answer you in sign, and you can turn the sound on too.'}</p>
+          <a className="btn btn-main" href="#/talk/live">Start talking</a>
+        </div>
+        <SignerView signs={['hello']} who={HOST} fixed label="" />
+      </section>
       <section>
-        <h1>{kids ? 'Talk with a friend' : 'Have a conversation'}</h1>
+        <h2>{kids ? 'Talk with a friend' : 'Have a conversation'}</h2>
         <p className="lede">{kids ? 'They sign to you. You sign back.' : 'They sign, you choose what to say, and you sign it back. Nobody is keeping score.'}</p>
         <ul className="scenes">
           {scenesFor(age).map((s) => (
@@ -67,19 +77,16 @@ export function Talk() {
   )
 }
 
-const letters = (text: string) =>
-  [...text.toLowerCase().normalize('NFD')].map((c) => (/[a-z]/.test(c) ? `letter_${c}` : /\d/.test(c) ? `num_${c}` : '')).filter(Boolean).slice(0, 24)
-
 function TypeIt() {
   const [text, setText] = useState('')
   const [take, setTake] = useState(0)
-  const [spell, setSpell] = useState('hello')
+  const [word, setWord] = useState('hello')
   // Start again once the typing stops, not on every key.
   useEffect(() => {
-    const t = setTimeout(() => setSpell(text || 'hello'), 500)
+    const t = setTimeout(() => setWord(text || 'hello'), 500)
     return () => clearTimeout(t)
   }, [text])
-  const signs = useMemo(() => letters(spell), [spell])
+  const signs = useMemo(() => spell(word), [word])
   return (
     <section className="type-it paper-sky">
       <div>
@@ -91,7 +98,7 @@ function TypeIt() {
         </label>
         <Button kind="soft" onClick={() => setTake(take + 1)}>Spell it again</Button>
       </div>
-      <SignerView signs={signs.length ? signs : ['letter_a']} take={take} speed={0.75} who={2} label={`The signer, spelling ${spell}`} />
+      <SignerView signs={signs.length ? signs : ['letter_a']} take={take} speed={0.75} who={2} label={`The signer, spelling ${word}`} />
     </section>
   )
 }
@@ -197,7 +204,7 @@ function Play({ scene }: { scene: Scene }) {
                         )}
                         <h2 className="say-what">You sign</h2>
                         <div className="options" role="group" aria-label="Your answer">
-                          {turn.you.map((r) => withName(r, letters(name), name.trim())).map((r) => <button type="button" key={r.en} onClick={() => choose(r)}><span>{r.en}</span></button>)}
+                          {turn.you.map((r) => withName(r, spell(name), name.trim())).map((r) => <button type="button" key={r.en} onClick={() => choose(r)}><span>{r.en}</span></button>)}
                         </div>
                         <p role="status" className="oops">{oops}</p>
                       </>

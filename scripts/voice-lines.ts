@@ -1,8 +1,10 @@
 // Every line the app can say. `npx tsx scripts/voice-lines.ts` prints them for scripts/voice.py;
 // tests/voice.test.ts checks that each one is recorded and that nothing is missing.
-import { PARTS, placeName } from '../src/core/grade'
+import { AN, PARTS, placeName } from '../src/core/grade'
+import { LETTERS } from '../src/core/letters'
 import { SHAPE_LIST } from '../src/core/shapes'
 import { voiceFile } from '../src/core/voice'
+import { CHAT_LINES } from '../src/data/chat'
 import { SENTENCES } from '../src/data/course'
 import { ASKS, FACES } from '../src/data/exercises'
 import { ENGLISH, IDIOMS } from '../src/data/idioms'
@@ -19,6 +21,7 @@ const hints = [
   'Hold it there', 'Looking good, keep going', 'Keep the circle going, a bit bigger',
   ...FINGERS.flatMap((f) => [`Curl your ${f} more`, `Straighten your ${f}`]),
   ...SHAPE_LIST.flatMap((s) => (s.see.meets === undefined ? [] : [`Touch your thumb to your ${FINGERS[s.see.meets]}`])),
+  ...[...LETTERS].map((l) => `I see ${AN.includes(l) ? 'an' : 'a'} ${l}`),
   'Move your thumb out to the side', 'Bring your thumb across your palm', 'Adjust your thumb', 'Open a gap between your thumb and fingers',
   'Spread your index and middle fingers', 'Keep your fingers together', 'Cross your middle finger over your index',
   ...['up', 'down', 'away from you', 'towards you', 'to your left', 'to your right'].flatMap((d) => [`Turn your palm to face ${d}`, `Point your hand ${d}`]),
@@ -39,6 +42,7 @@ const all = [
   ...QUESTS.flatMap((q) => Object.values(q.stops).map((s) => s.they.en)),
   ...ASKED.map((a) => a.they.en),
   ...PHRASES.flatMap((p) => p.list.map((s) => s.en)),
+  ...CHAT_LINES,
   ...hints,
 ]
 /** File name to the words in it. */

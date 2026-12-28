@@ -13,15 +13,14 @@ import { Replay } from './Me'
 import { SignerView } from './SignerView'
 import { sayHint, tone } from './sound'
 
-const PARTS: Param[] = ['shape', 'palm', 'place', 'move', 'face']
+const PARTS: Param[] = ['shape', 'palm', 'place', 'move']
 
 /** Live state of each part of the sign: icon, name, how close. */
 export function PartChips({ verdict, sign, done }: { verdict?: Verdict; sign: string; done?: boolean }) {
   const s = SIGNS[sign]
   const uses = useMemo(() => {
-    const c = new Coach(s)
     const still = s.keys.length === 1 && !s.motion?.circle
-    return PARTS.filter((p) => (p === 'move' ? !still : p === 'face' ? !!c.goal.wantsFace : true))
+    return PARTS.filter((p) => p !== 'move' || !still)
   }, [s])
   return (
     <ul className="parts">

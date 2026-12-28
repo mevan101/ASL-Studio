@@ -37,7 +37,7 @@ function obs(h: Placed, keys: Key[], noise: number): HandObs {
   const points = landmarks(h).map((p): V3 => [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]])
   return {
     features: { ...f, mcp: f.mcp.map((v) => jitter(v, 14)), pip: f.pip.map((v) => jitter(v, 14)), tip: f.tip.map((v) => jitter(v, 0.09)) as V3 },
-    frame: handFrame(points), palm: partOf(points, 'palm'), points,
+    frame: handFrame(points), palm: partOf(points, 'palm'), points, hand: points,
   }
 }
 

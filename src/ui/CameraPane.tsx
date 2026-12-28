@@ -5,7 +5,6 @@ import type { V3 } from '../core/vec'
 import { get, set, useProfile } from '../state/store'
 import { camera, useCamera } from '../vision/camera'
 import { Advisor, framingTip, type Light, lightOf } from '../vision/framing'
-import { Steady } from '../vision/smooth'
 import type { Frame } from '../vision/tracker'
 import { Button } from './bits'
 
@@ -34,48 +33,6 @@ function solidHand(c: CanvasRenderingContext2D, p: P[], unit: number, grow = 0) 
     c.stroke()
   })
 }
-function lineHand(c: CanvasRenderingContext2D, p: P[], unit: number, colour: string) {
-  const path = () => {
-    c.beginPath()
-    PALM.forEach((i, k) => (k ? c.lineTo(p[i].x, p[i].y) : c.moveTo(p[i].x, p[i].y)))
-    c.closePath()
-    FINGERS.forEach((f) => f.forEach((i, k) => (k ? c.lineTo(p[i].x, p[i].y) : c.moveTo(p[i].x, p[i].y))))
-  }
-  c.lineCap = c.lineJoin = 'round'
-  c.strokeStyle = '#0f2747'
-  c.lineWidth = unit * 0.0095
-  path()
-  c.stroke()
-  c.strokeStyle = colour
-  c.lineWidth = unit * 0.0052
-  path()
-  c.stroke()
-}
-
-/** Thin lines on the face, so the learner knows it is seen. Eyebrows stand out: in ASL they ask the question. */
-function lineFace(c: CanvasRenderingContext2D, lines: P[][], unit: number, brow: number) {
-  c.lineCap = c.lineJoin = 'round'
-  const path = (l: P[]) => {
-    c.beginPath()
-    l.forEach((p, k) => (k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)))
-    c.stroke()
-  }
-  lines.forEach((l, i) => {
-    const isBrow = i === 1 || i === 2
-    const moved = isBrow && Math.abs(brow) > 0.35
-    c.globalAlpha = isBrow ? 1 : 0.55
-    if (isBrow) {
-      c.strokeStyle = '#0f2747'
-      c.lineWidth = unit * 0.0075
-      path(l)
-    }
-    c.strokeStyle = moved ? '#ffc53d' : '#ffffff'
-    c.lineWidth = unit * (isBrow ? 0.0042 : 0.002)
-    path(l)
-  })
-  c.globalAlpha = 1
-}
-
 /**
  * The learner's own mirror. Asks before it switches the camera on, explains what went
  * wrong if it cannot, and always offers a way to carry on without it.
@@ -92,7 +49,6 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
 }) {
   const { camera: wanted, leftHanded } = useProfile()
   const box = useRef<HTMLDivElement>(null)
-  const lines = useRef<HTMLCanvasElement>(null)
   const chalk = useRef<HTMLCanvasElement>(null)
   const goodNow = useRef(good)
   useEffect(() => {
@@ -116,8 +72,8 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
     if (!small) advise(f)
   })
 
-  /** What is on screen now. The hands are drawn on every screen refresh, not only when a new picture is ready. */
-  const seen = useRef<{ f?: Frame; w: number; h: number; hands: Map<boolean, Steady>; face?: Steady; from?: Frame['face'] }>({ w: 0, h: 0, hands: new Map() })
+  /** The size of the picture on screen. The tracker works out of sight: only the example is drawn. */
+  const seen = useRef({ w: 0, h: 0 })
   const canvas = (c: HTMLCanvasElement) => {
     const { w, h } = seen.current
     if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h })
@@ -133,20 +89,7 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
   }
 
   const draw = (f: Frame) => {
-    const s = seen.current
-    s.f = f
-    for (const right of [true, false]) {
-      const hand = f.hands.find((h) => h.right === right)
-      if (!hand) s.hands.delete(right)
-      else {
-        if (!s.hands.has(right)) s.hands.set(right, new Steady())
-        s.hands.get(right)!.push(hand.points, f.obs.t)
-      }
-    }
-    if (!f.face) s.face = undefined
-    else if (f.face !== s.from) (s.face ??= new Steady()).push(f.face.flat(), f.obs.t)
-    s.from = f.face
-    if (!chalk.current || !s.w) return
+    if (!chalk.current || !seen.current.w) return
     const c = canvas(chalk.current)
     const g = goodNow.current ? undefined : ghost?.()
     if (!g) return
@@ -171,34 +114,7 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
       s.h = Math.round(e.contentRect.height * dpr)
     })
     size.observe(box.current!)
-    let raf = 0
-    let empty = false
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
-      if (!s.f || !s.w || !lines.current || (empty && !s.hands.size && !s.face)) return
-      empty = !s.hands.size && !s.face
-      const c = canvas(lines.current)
-      const { map, unit } = fit(s.f)
-      const now = performance.now() / 1000
-      if (s.face && s.f.face) {
-        const p = s.face.at(now).map(map)
-        let i = 0
-        lineFace(c, s.f.face.map((l) => p.slice(i, (i += l.length))), unit, s.f.obs.face?.brow ?? 0)
-      }
-      s.hands.forEach((hand) => {
-        c.globalAlpha = hand.trust(now)
-        lineHand(c, hand.at(now).map(map), unit, goodNow.current ? '#8ef0b4' : '#ffffff')
-      })
-      c.globalAlpha = 1
-    }
-    tick()
-    return () => {
-      cancelAnimationFrame(raf)
-      size.disconnect()
-      s.f = undefined
-      s.hands.clear()
-      s.face = undefined
-    }
+    return () => size.disconnect()
   }, [running])
 
   useEffect(() => {
@@ -215,7 +131,6 @@ export function CameraPane({ onFrame, ghost, good, children, onSkipCamera, small
     <div className="cam" data-small={small || undefined} data-good={good || undefined} data-running={running || undefined} data-left={leftHanded || undefined}>
       <div className="cam-view" ref={box}>
         <canvas ref={chalk} className="cam-chalk" aria-hidden />
-        <canvas ref={lines} aria-hidden />
       </div>
       {running && children}
       {running && tip && !good && <p className="cam-tip" role="status">{tip}</p>}

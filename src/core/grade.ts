@@ -1,6 +1,7 @@
 import { type HandFeatures, handFrame } from './features'
-import type { FaceObs, HandObs, Obs } from './observe'
+import type { HandObs, Obs } from './observe'
 import { partOf } from './observe'
+import { LETTERS, LetterEye } from './letters'
 import { scoreShape, SHAPES } from './shapes'
 import { type Key, landmarks, type Loc, type Pair, type Part, type Place, placeKeys, type Sign } from './sign'
 import { add, angle, clamp, dot, type Frame, len, norm, sub, type V3 } from './vec'
@@ -35,6 +36,8 @@ const TOLERANCE = {
   part: 0.33, overall: 0.7,
   /** With two hands one often hides the other's fingers. Set on WLASL, checked on clips kept back. */
   overallBoth: 0.67,
+  /** A hand that vanished this many seconds ago, this close to the other one, is behind it. */
+  behind: 2, covers: 0.2,
   /** Faster than this, in metres a second, a hand is passing by and not posing. */
   rush: 0.35,
 }
@@ -59,7 +62,6 @@ export interface Goal {
   /** Expected displacement of the main palm between steps. */
   moves: { from: number; to: number; by: V3 }[]
   circle?: 'front' | 'side' | 'floor'
-  wantsFace?: 'wh' | 'shake'
 }
 
 const target = (key: Key, p: Pair['main']): Target => {
@@ -94,7 +96,6 @@ export function goalFor(sign: Sign): Goal {
     twoHanded: !!sign.other,
     moves,
     circle: sign.motion?.circle?.plane,
-    wantsFace: sign.face?.brow === -1 && sign.topic === 'questions' ? 'wh' : sign.face?.head === 'shake' && /^(DONT|NOT)/.test(sign.gloss) ? 'shake' : undefined,
   }
 }
 
@@ -146,6 +147,11 @@ function placeScore(o: HandObs, t: Target, other?: HandObs, otherT?: Target): { 
   return { score: soft(len(off) / REACH[loc as Place]), off }
 }
 
+/** Letters that differ only in where the hand points. */
+const TURNED = ['GQ', 'HU', 'KP']
+/** Letters that take "an". */
+export const AN = 'AEFHILMNORSX'
+
 /** Shapes the camera mixes up. A learner's shape must fit its target about as well as these. */
 const LOOKALIKES = [
   ['A', 'S', 'T', 'N', 'M', 'E', 'thumb'],
@@ -172,6 +178,9 @@ interface Cell {
   palm: number
   place: number
 }
+
+/** How far apart the two hands look, seen from the front. */
+const apart = (a: HandObs, b: HandObs) => Math.hypot(a.palm[0] + b.palm[0], a.palm[1] - b.palm[1])
 
 function look(step: Step, main?: HandObs, other?: HandObs, k = 1): Cell {
   if (!main) return { q: 0, shape: 0, palm: 0, place: 0 }
@@ -232,6 +241,11 @@ export class Coach {
   private calm?: HandFeatures
   private best: Verdict | undefined
 
+  /** The letter to spell, if it is one that stands still. */
+  private readonly letter?: string
+  private readonly eye = new LetterEye()
+  private odds?: number[]
+
   private readonly k: number
   private readonly rivals: Coach[]
   private pending?: { v: Verdict; t: number }
@@ -245,6 +259,7 @@ export class Coach {
     this.rivals = rivals.map((r) => new Coach(r, leftHanded, ease, oneHand))
     this.k = 1 / (ease * ease)
     const goal = goalFor(sign)
+    if (sign.topic === 'letters' && LETTERS.includes(sign.gloss)) this.letter = sign.gloss
     this.goal = oneHand ? { ...goal, twoHanded: false, steps: goal.steps.map(({ main }) => ({ main })) } : goal
   }
 
@@ -267,8 +282,13 @@ export class Coach {
     // One picture can catch a finger badly, so read the fingers together with the picture before.
     const before = this.frames[this.frames.length - 1]
     const steady = main && before?.main && o.t - before.o.t < 0.2 ? { ...main, features: blendFeatures(before.main.features, main.features, 0.5) } : main
-    const cells = steps.map((s) => look(s, steady, other, this.k))
-    if (main && this.isStill) {
+    // In MEET or MORE one hand often hides the other. Judge the one we see, as long as both were there.
+    const lost = twoHanded && main && !other ? this.frames.findLast((f) => f.main && f.other && o.t - f.o.t < TOLERANCE.behind) : undefined
+    const hidden = !!lost && apart(lost.main!, lost.other!) < TOLERANCE.covers
+    const cells = steps.map((s) => look(hidden ? { main: s.main } : s, steady, other, this.k))
+    if (hidden) for (const c of cells) c.q *= 0.8
+    if (this.letter) this.read(main, o.t, cells[0])
+    else if (main && this.isStill) {
       this.calm = this.calm ? blendFeatures(this.calm, main.features, 0.3) : main.features
       const id = steps[0].main.key.shape
       const mine = scoreShape(this.calm, SHAPES[id]).score
@@ -288,6 +308,16 @@ export class Coach {
     if (this.rivals.length) this.compare(v, o)
     if (!this.best || v.overall > this.best.overall) this.best = v
     return v
+  }
+
+  /** Letters are read by the network. It knows how a hand is turned, and a letter is a letter wherever it is held. */
+  private read(main: HandObs | undefined, t: number, c: Cell) {
+    this.odds = this.eye.push(main?.hand, t)
+    if (!main || !this.odds) return
+    const mine = this.odds[LETTERS.indexOf(this.letter!)]
+    // G, H, P and Q point past the camera, where the tracker guesses at the fingers: be kinder there.
+    c.shape = c.palm = c.q = (mine ** ('GHPQ'.includes(this.letter!) ? 0.25 : 0.35)) ** this.k
+    c.place = 1
   }
 
   /** A hand on its way to FATHER passes MOTHER. Wait a moment and see which of them it was. */
@@ -360,13 +390,10 @@ export class Coach {
     const scores: Verdict['scores'] = { shape: low((c) => c.shape), palm: low((c) => c.palm), place: low((c) => c.place) }
     const move = this.moveScore(match)
     if (move !== undefined) scores.move = move
-    const face = this.faceScore()
-    if (face !== undefined) scores.face = face
 
     let reached = 0
     while (reached < n && cells[reached].q > PASS) reached++
 
-    // Face is coached, never a gate: glasses, beards and dim rooms all confuse the tracker.
     const gates = (['shape', 'palm', 'place', 'move'] as const).filter((p) => scores[p] !== undefined)
     const worst = gates.reduce((a, b) => (scores[b]! < scores[a]! ? b : a))
     const overall = gates.reduce((s, p) => s + scores[p]!, 0) / gates.length
@@ -440,14 +467,6 @@ export class Coach {
     return parts.length ? Math.min(...parts) ** this.k : undefined
   }
 
-  private faceScore(): number | undefined {
-    const want = this.goal.wantsFace
-    if (!want) return undefined
-    const faces = this.frames.map((f) => f.o.face).filter((f): f is FaceObs => !!f)
-    if (faces.length < 4) return undefined
-    return want === 'wh' ? clamp(-Math.min(...faces.map((f) => f.brow)) / 0.5) : shakeScore(faces)
-  }
-
   private hint(p: 'shape' | 'palm' | 'place' | 'move', match: number[], s: number): string {
     if (s >= 0.72) return this.goal.steps.length === 1 && !this.goal.circle ? 'Hold it there' : 'Looking good, keep going'
     const F = this.frames
@@ -460,6 +479,14 @@ export class Coach {
     })
     const step = this.goal.steps[j]
     const f = F[match[j]].main ? F[match[j]] : now
+    if (this.letter && this.odds) {
+      const best = LETTERS[this.odds.indexOf(Math.max(...this.odds))]
+      const { score, hint } = scoreShape(f.main!.features, SHAPES[step.main.key.shape])
+      // H is a U on its side. For those the fingers are right and the direction is not.
+      const turned = TURNED.some((pair) => pair.includes(best) && pair.includes(this.letter!))
+      if (!turned) return score < PASS || best === this.letter ? hint : `I see ${AN.includes(best) ? 'an' : 'a'} ${best}`
+      return `Point your hand ${facing(step.main.frame.y, this.leftHanded)}`
+    }
     if (p === 'shape') return scoreShape(f.main!.features, SHAPES[step.main.key.shape]).hint
     if (p === 'palm') {
       const bad = angle(f.main!.frame.z, step.main.frame.z) >= angle(f.main!.frame.y, step.main.frame.y) * 0.9
@@ -488,20 +515,4 @@ export function swept(pts: V3[]): number {
   let area = 0
   for (let i = 1; i < pts.length; i++) area += ((pts[i - 1][0] - x) * (pts[i][1] - y) - (pts[i][0] - x) * (pts[i - 1][1] - y)) / 2
   return Math.abs(area)
-}
-
-/** Side-to-side head movement: how far and how often the head changed direction. */
-export function shakeScore(faces: FaceObs[]): number {
-  let turns = 0
-  let anchor = faces[0].yaw
-  let dir = 0
-  for (const f of faces) {
-    const d = f.yaw - anchor
-    if (Math.abs(d) > 7 && Math.sign(d) !== dir) {
-      if (dir) turns++
-      dir = Math.sign(d)
-      anchor = f.yaw
-    } else if (Math.sign(d) === dir) anchor = f.yaw
-  }
-  return clamp(turns / 2)
 }
