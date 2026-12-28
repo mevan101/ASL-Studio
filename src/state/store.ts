@@ -23,6 +23,10 @@ export interface Profile {
   sound: 'off' | 'words' | 'all'
   /** Read the coach's hints out loud. */
   hints: boolean
+  /** Show the signer's answers in English in the live chat. */
+  english: boolean
+  /** Has read what happens to their voice, and agreed. */
+  micOk: boolean
   speed: number
   /** For signing "my name is". Stays in this browser like everything else. */
   name: string
@@ -54,7 +58,7 @@ export const useMode = () => MODES[useProfile().age]
 
 const KEY = 'asl-studio'
 export const fresh = (): Profile => ({
-  v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', sound: 'off', hints: false, speed: 1, name: '', signer: 'mix', goal: 30,
+  v: 1, started: false, age: 'adults', leftHanded: false, oneHand: false, camera: 'ask', mirror: 'small', sound: 'off', hints: false, english: true, micOk: false, speed: 1, name: '', signer: 'mix', goal: 30,
   xp: 0, days: {}, lessons: {}, memory: {}, parts: {}, best: {}, voice: 'match', settled: 0, wiped: 0,
 })
 
@@ -74,7 +78,7 @@ export function mend(raw: unknown): Profile {
   const flag = among(true, false)
   const age = pick('age', (v) => typeof v === 'string' && Object.hasOwn(MODES, v))
   return {
-    v: 1, age, started: pick('started', flag), leftHanded: pick('leftHanded', flag), oneHand: pick('oneHand', flag), hints: pick('hints', flag),
+    v: 1, age, started: pick('started', flag), leftHanded: pick('leftHanded', flag), oneHand: pick('oneHand', flag), hints: pick('hints', flag), english: pick('english', flag), micOk: pick('micOk', flag),
     camera: pick('camera', among('on', 'off', 'ask')), mirror: pick('mirror', among('small', 'big', 'hidden')), sound: pick('sound', among('off', 'words', 'all')),
     speed: pick('speed', (v) => count(v) && v >= 0.3 && v <= 2), goal: pick('goal', (v) => count(v) && v >= 5 && v <= 500),
     name: pick('name', (v) => typeof v === 'string' && v.length <= 40), xp: pick('xp', count),

@@ -13,10 +13,11 @@ describe('framing advice', () => {
   const fine = { faceSeen: true, body, hands: [{ right: true, points: hand(0.4, 0.6).image }] }
   it('says nothing when all is well', () => expect(framingTip(fine, { all: 120, face: 110 })).toBeUndefined())
   it.each([
-    [{ ...fine }, { all: 20 }, /dark/], [{ ...fine }, { all: 150, face: 30 }, /behind you/], [{ ...fine, faceSeen: false }, undefined, /face/],
+    [{ ...fine }, { all: 20 }, /dark/], [{ ...fine }, { all: 150, face: 30 }, /behind you/], [{ ...fine, faceSeen: false, hands: [] }, undefined, /can't see you/],
     [{ ...fine, body: { ...body, metres: 0.205 / 0.6 } }, undefined, /close/], [{ ...fine, body: { ...body, metres: 0.205 / 0.08 } }, undefined, /far/],
     [{ ...fine, body: { ...body, y: 0.85 } }, undefined, /chest/], [{ ...fine, hands: [{ right: true, points: hand(-0.01, 0.6).image }] }, undefined, /leaving/],
   ])('names the problem %#', (f, light, what) => expect(framingTip(f, light)).toMatch(what))
+  it('does not nag about a face when it sees a hand', () => expect(framingTip({ ...fine, faceSeen: false }, { all: 120 })).toBeUndefined())
   it('does not flicker', () => {
     const a = new Advisor()
     expect(a.push('x', 0)).toBeUndefined()

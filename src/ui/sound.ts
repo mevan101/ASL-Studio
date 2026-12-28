@@ -47,7 +47,7 @@ export const hush = () => {
   playing?.stop()
   playing = undefined
 }
-async function utter(text: string) {
+async function utter(text: string, more: string[] = []) {
   hush()
   const mine = turn
   try {
@@ -58,7 +58,9 @@ async function utter(text: string) {
     src.buffer = buffer
     src.connect(ctx.destination)
     src.onended = () => {
-      if (playing === src) playing = undefined
+      if (playing !== src) return
+      playing = undefined
+      if (more.length) void utter(more[0], more.slice(1))
     }
     src.start()
     playing = src
@@ -69,6 +71,10 @@ async function utter(text: string) {
 /** Say it if the learner has switched sound on. */
 export const say = (text: string) => {
   if (get().sound !== 'off') void utter(text)
+}
+/** Several recordings, one after the other. */
+export const sayAll = (lines: string[]) => {
+  if (get().sound !== 'off' && lines.length) void utter(lines[0], lines.slice(1))
 }
 /** The learner pressed a button that says "say it out loud". */
 export const sayNow = (text: string) => void utter(text)

@@ -16,7 +16,7 @@ A blunt review of our own app, written on 24 December 2026 against version 1 and
 **4. It cannot understand you.** In Talk, you choose a reply and the coach checks that one reply. It does not read free signing. Any app of this size that says it does is lying.
 
 **4b. The camera lost people who sat back.** A metre from a wide webcam the face was found one time in four, and further away never. The app then guessed where your body was, said nothing, and marked right places wrong. We had only tried it close up.
-*Now:* it searches the picture and follows your face, thin lines show that it sees you, and when tracking breaks down it starts again by itself. *Still weak:* dim rooms, and phones too slow for more than a few pictures a second. There the drawn hand fades out while yours moves fast, because a drawing beside your hand is worse than none.
+*Now:* it searches the picture and glances at your head once a second, and when tracking breaks down it starts again by itself. *Still weak:* dim rooms, and phones too slow for more than a few pictures a second.
 
 **5. The coach is weak exactly where beginners start.** It names M correctly 61% of the time and D 65%. It confuses fists. A learner who is right and told "wrong" will blame themselves.
 *Now:* "I got it, move on" appears after 9 to 14 seconds. *Still weak:* the letters themselves.
@@ -79,6 +79,10 @@ We did not make the mirror permanent on purpose. Fluent signers do not watch the
 - **An age question can be lied to.** Ours is asked neutrally and remembered, which is what the guidance asks for. It is not proof.
 - **The kids' voice is not a child.** It is an adult computer voice raised a little. No child, teenager or older person has told us what they think of theirs.
 - **Stickers, confetti and "3 in a row" reward finishing, not signing well.** They are there to make it fun. They must never become a reason to feel guilty, so nothing is taken away for a missed day.
+
+- **G could not be passed.** For weeks the coach refused every correct G, because our rules only knew one signer's hand. A learner had to tell us. Our tests used our own 3D signer, which agreed with our own rules. Q is still mostly refused.
+- **The talking signer is not a conversation partner.** It answers from a short list, puts your words in English order and spells what it does not know. Real ASL has its own grammar. It is a way to see signs for what you want to say, and the page says that.
+- **Speaking to it may send your voice to Google or Apple.** That is how browsers do speech. We ask first, leave it out of Kids mode, and typing always works.
 
 ## Smaller complaints
 

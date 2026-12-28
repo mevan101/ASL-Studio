@@ -9,7 +9,8 @@ export interface Eye<K extends Kind> {
 }
 export interface Eyes {
   hands: Eye<'hands'>
-  face: Eye<'face'>
+  /** Comes a little later, so that the hands need not wait for it. */
+  face: Promise<Eye<'face'>>
 }
 
 const base = new URL(import.meta.env.BASE_URL, globalThis.document?.baseURI ?? 'http://localhost').href
@@ -89,18 +90,20 @@ async function onPage<K extends Kind>(kind: K, cpu: boolean): Promise<Eye<K>> {
 
 async function open(cpu: boolean): Promise<Eyes> {
   if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap !== 'undefined') {
-    const threads = [onThread('hands', cpu), onThread('face', cpu)] as const
+    const hands = onThread('hands', cpu)
     try {
-      const [hands, face] = await Promise.all(threads)
-      ends = threads.map((t) => t.end)
-      return { hands, face }
+      const eye = await hands
+      const face = onThread('face', cpu)
+      ends = [hands.end, face.end]
+      return { hands: eye, face }
     } catch (e) {
       console.warn('Tracking on the page instead of in the background.', e)
-      threads.forEach((t) => t.end())
+      hands.end()
     }
   }
   // One after the other: both runtimes start through the same global.
-  return { hands: await onPage('hands', cpu), face: await onPage('face', cpu) }
+  const hands = await onPage('hands', cpu)
+  return { hands, face: onPage('face', cpu) }
 }
 
 let eyes: Promise<Eyes> | undefined

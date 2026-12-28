@@ -12,6 +12,7 @@ import { ExerciseView } from '../src/screens/Exercises'
 import { Game } from '../src/screens/Games'
 import { IdiomPage } from '../src/screens/IdiomPage'
 import { Learn } from '../src/screens/Learn'
+import { LiveTalk } from '../src/screens/LiveTalk'
 import { MirrorPage } from '../src/screens/Mirror'
 import { GAMES, Practice } from '../src/screens/Practice'
 import { SayPage, SceneRoute, Talk } from '../src/screens/Talk'
@@ -33,7 +34,7 @@ describe.each(AGES.map((a) => a.id))('every page for %s', (age) => {
   it('opens the main pages, for a new learner and halfway', () => {
     for (const done of [0, 1, Math.floor(mine.length / 2), mine.length]) {
       set({ age, lessons: Object.fromEntries(mine.slice(0, done).map((l) => [l.id, { stars: 2, at: 1 }])) })
-      ;[Learn, Talk, Practice, Dictionary, You, MirrorPage].forEach((C) => draw(C, {}))
+      ;[Learn, Talk, Practice, Dictionary, You, MirrorPage, LiveTalk].forEach((C) => draw(C, {}))
     }
   })
   it('opens the home page whichever lesson is next', () => {

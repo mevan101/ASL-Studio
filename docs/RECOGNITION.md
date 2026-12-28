@@ -1,7 +1,7 @@
 # How the coach recognises signs
 
-1. **Track.** MediaPipe finds 21 landmarks per hand and a face mesh in each frame (`src/vision/tracker.ts`). It looks for the face in a part of the picture that follows the learner (`src/vision/zone.ts`), and for up to four hands, of which we keep the learner's own two (`src/vision/keep.ts`).
-2. **Scale to the body.** The size and position of the face turn pixels into metres, so "at the chin" means the same for everyone (`src/core/observe.ts`).
+1. **Track.** MediaPipe finds 21 landmarks per hand in each frame (`src/vision/tracker.ts`). About once a second it also looks for the head (`src/vision/zone.ts`), and it looks for up to four hands, of which we keep the learner's own two (`src/vision/keep.ts`).
+2. **Scale to the body.** The size and position of the head turn pixels into metres, so "at the chin" means the same for everyone (`src/core/observe.ts`).
 3. **Describe the hand.** Joint angles, thumb contact and finger spread become a small set of features (`src/core/features.ts`). Each handshape says what it expects (`src/core/shapes.ts`).
 4. **Match the sign.** The coach looks for the sign's key poses, in order, in the last three seconds. It scores handshape, palm, location and movement on those moments (`src/core/grade.ts`).
 5. **Say one thing.** The weakest part becomes the hint. The hand comes before the movement.
@@ -12,7 +12,26 @@
 
 **One hand.** Learners who hold their phone, or use one hand, can choose "Sign with one hand". The coach then judges the signing hand alone and imagines the other.
 
-Face is coached but never blocks a sign, because glasses, beards and dim rooms confuse the tracker.
+**The face is not followed.** One glance a second is enough to know how far away somebody is and where their chin is. Without any glance the coach accepted 64% of correct one-handed signs, not 74%, so we kept that one. Only the eyebrow exercises read the eyebrows, while they are open. Nothing the tracker sees is drawn on the picture.
+
+## Letters
+
+The 24 letters that stand still are read by a very small neural network (`src/core/letters.ts`, 8 kB of numbers in `letters.json`). It gets the 21 points of the hand, never the picture. The other signs still use plain geometry.
+
+Our own rules for letters fitted one signer. On about 8,200 photos from another collection, of people and drawings that the network never saw, this is what the coach did when asked for the right letter, or for a wrong one:
+
+| | Our rules | The network |
+| --- | --- | --- |
+| Right letter accepted | 61% | 85% |
+| Wrong letter accepted | 2.6% | 1.9% |
+| G | 0% | 73% |
+| H | 30% | 68% |
+| P | 8% | 56% |
+| Q | 2% | 16% |
+
+Q is still bad: the hand points at the floor and the tracker mostly guesses at the fingers. M, P and K are weak too. Many of these photos are small, cropped or drawn, and ordinary webcams may do better or worse. We have not tested it with learners.
+
+It learned from [ASL-HG](https://doi.org/10.17632/j4y5w2c8w9.1) (ten people), [ASL Now! fingerspelling](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (webcams) and [one more signer](https://github.com/loicmarie/sign-language-alphabet-recognizer), plus our own 3D signer. In ASL-HG people made G, H, P and Q facing themselves, not the camera, so we turned those hands around. Without that, G was learned backwards.
 
 ## What we measured
 
@@ -71,7 +90,9 @@ We tried zooming in on the signer for the hands as well. That made it much worse
 | A different sign wrongly accepted | 6.0% | 6.7% |
 | Correct one-handed signs accepted (116 clips) | 66% | 67% |
 
-A little under half of the gain comes from seeing the hands more often, and the rest from being a little less strict when two hands hide each other's fingers. Trusting the clearer of two equal hands sounded better, but for the same gain it let more wrong signs through. On a slow device, with 6 pictures a second, the gain in seeing is lost again, because looking for more hands takes longer.
+When one hand disappears behind the other, as in MEET, the coach now judges the hand it can see, if both were there within the last two seconds and close together. On all 419 clips that took correct two-handed signs from 68.0% to 71.4%, and wrong ones from 7.0% to 7.7%. Being more forgiving about the fingers of touching hands gave 78%, but let 11% of wrong signs through, so we left it out. BROTHER, PLAY and MORE are still refused far too often.
+
+In the table above, a little under half of the gain comes from seeing the hands more often, and the rest from being a little less strict when two hands hide each other's fingers. Trusting the clearer of two equal hands sounded better, but for the same gain it let more wrong signs through. On a slow device, with 6 pictures a second, the gain in seeing is lost again, because looking for more hands takes longer.
 
 To repeat this, save landmarks as `track.py` does, name the files `sign__2__clip.json`, and run `scripts/real/both.test.ts`.
 

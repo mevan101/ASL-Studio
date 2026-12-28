@@ -67,7 +67,7 @@ export function Practice() {
             {ids.includes('mirror') && (
               <li className="paper-turquoise">
                 <a className="game" href="#/mirror">
-                  <span className="game-text"><strong>Mirror</strong><span>Hold up a hand and see which handshape it is.</span><span className="game-meta"><VideoCamera size={18} weight="bold" aria-hidden /> Needs a camera</span></span>
+                  <span className="game-text"><strong>Spell with your hand</strong><span>Hold up a letter and watch it being written.</span><span className="game-meta"><VideoCamera size={18} weight="bold" aria-hidden /> Needs a camera</span></span>
                   <SignerView signs={['letter_y']} who={4} play="still" label="" />
                 </a>
               </li>

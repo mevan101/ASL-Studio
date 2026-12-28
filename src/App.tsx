@@ -20,6 +20,7 @@ const MirrorPage = lazy(() => import('./screens/Mirror').then((m) => ({ default:
 const Talk = lazy(() => import('./screens/Talk').then((m) => ({ default: m.Talk })))
 const SceneRoute = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SceneRoute })))
 const SayPage = lazy(() => import('./screens/Talk').then((m) => ({ default: m.SayPage })))
+const LiveTalk = lazy(() => import('./screens/LiveTalk').then((m) => ({ default: m.LiveTalk })))
 const IdiomPage = lazy(() => import('./screens/IdiomPage').then((m) => ({ default: m.IdiomPage })))
 const Welcome = lazy(() => import('./screens/Welcome').then((m) => ({ default: m.Welcome })))
 const Privacy = lazy(() => import('./screens/Privacy').then((m) => ({ default: m.Privacy })))
@@ -100,7 +101,7 @@ function Pages() {
   if (page === 'lesson') {
     if (ALL_LESSONS.some((l) => l.id === id)) return <Suspense fallback={<Loading />}><LessonRoute key={id} id={id} /></Suspense>
   }
-  if (page === 'talk' && id) return <Suspense fallback={<Loading />}><SceneRoute key={id} id={id} /></Suspense>
+  if (page === 'talk' && id && id !== 'live') return <Suspense fallback={<Loading />}><SceneRoute key={id} id={id} /></Suspense>
   if (page === 'play' && id) return <Suspense fallback={<Loading />}><Game key={id} id={id} /></Suspense>
 
   if (page === 'welcome') return <Suspense fallback={<Loading />}><Welcome /></Suspense>
@@ -124,7 +125,7 @@ function Pages() {
         <Suspense fallback={<Loading />}>
           {page === 'practice' ? <Practice />
             : page === 'dictionary' ? (SIGNS[id] ? <SignPage key={id} id={id} /> : <Dictionary />)
-            : page === 'talk' ? <Talk />
+            : page === 'talk' ? (id ? <LiveTalk /> : <Talk />)
             : page === 'say' ? <SayPage key={id} id={id} />
             : page === 'idiom' ? <IdiomPage key={id} id={id} />
             : page === 'mirror' ? <MirrorPage />
