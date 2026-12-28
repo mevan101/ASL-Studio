@@ -60,8 +60,10 @@ export class Sides {
 }
 
 /** Phones and small machines get a lighter picture: the tracker gains nothing from more pixels. */
-export function cameraWish(n: { userAgent?: string; deviceMemory?: number; hardwareConcurrency?: number } = navigator): MediaTrackConstraints {
-  const light = /Mobi|Android|iPhone|iPad/i.test(n.userAgent ?? '') || (n.deviceMemory ?? 8) <= 4 || (n.hardwareConcurrency ?? 8) <= 4
+export function cameraWish(n: { userAgent?: string; maxTouchPoints?: number; deviceMemory?: number; hardwareConcurrency?: number } = navigator): MediaTrackConstraints {
+  // An iPad calls itself a Mac, but no Mac has a touch screen.
+  const tablet = /Macintosh/.test(n.userAgent ?? '') && (n.maxTouchPoints ?? 0) > 1
+  const light = tablet || /Mobi|Android|iPhone|iPad/i.test(n.userAgent ?? '') || (n.deviceMemory ?? 8) <= 4 || (n.hardwareConcurrency ?? 8) <= 4
   return { facingMode: 'user', width: { ideal: light ? 640 : 960 }, height: { ideal: light ? 480 : 720 }, frameRate: { ideal: 30, max: 30 } }
 }
 

@@ -120,6 +120,8 @@ export function Player({ exercises, title, paper, cast, home = '', onFinish }: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
+      // Holding a key a little too long must not skip the next steps.
+      if (e.repeat) return
       if (e.key === 'Escape') go(home)
       if (e.key === 'Enter' && (result || passive) && !end && !el.closest('button, a, select')) {
         e.preventDefault()
