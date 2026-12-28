@@ -1,10 +1,10 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Coach } from '../src/core/grade'
 import { observeHand, toImage } from '../src/core/observe'
 import { landmarks, placeKeys } from '../src/core/sign'
 import type { V3 } from '../src/core/vec'
 import { SIGNS } from '../src/data/signs'
-import { Sides } from '../src/vision/tracker'
+import { cameraWish, Sides } from '../src/vision/tracker'
 import { film } from './fake'
 
 it('keeps calling a hand by the same side when the model wavers', () => {
@@ -38,4 +38,15 @@ it('finds a hand held towards the camera where it really is', () => {
   const world = hand.map((p): V3 => [p[0] - mid[0], mid[1] - p[1], mid[2] - p[2]])
   const seen = observeHand(image, world, true, 4 / 3, body).points[9]
   expect(Math.hypot(seen[0] - hand[9][0], seen[1] - hand[9][1])).toBeLessThan(0.04)
+})
+
+describe('what we ask of the camera', () => {
+  const pc = { deviceMemory: 8, hardwareConcurrency: 8 }
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'
+  it.each([
+    ['a computer', { ...pc, userAgent: mac, maxTouchPoints: 0 }, 960],
+    ['an iPad, which says it is a Mac', { ...pc, userAgent: mac, maxTouchPoints: 5 }, 640],
+    ['a phone', { ...pc, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 }, 640],
+    ['a small laptop', { ...pc, hardwareConcurrency: 4 }, 640],
+  ])('%s', (_, n, width) => expect(cameraWish(n).width).toEqual({ ideal: width }))
 })
