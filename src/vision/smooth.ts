@@ -15,11 +15,14 @@ export class Steady {
   private p: P[] = []
   private v: P[] = []
   private t = 0
+  /** How far the hand went between the last two pictures, per second. */
+  private pace = 0
 
   /** @param t when the picture was taken, seconds */
   push(points: P[], t: number) {
     const dt = t - this.t
     this.t = t
+    if (this.p.length === points.length && dt > 0) this.pace = points.reduce((s, q, i) => s + Math.hypot(q.x - this.p[i].x, q.y - this.p[i].y), 0) / points.length / dt
     const jumped = this.p.length && Math.hypot(points[9].x - this.p[9].x, points[9].y - this.p[9].y) > 0.25
     if (!this.p.length || dt <= 0 || dt > 0.4 || jumped) {
       this.p = points.map(({ x, y }) => ({ x, y }))
@@ -35,6 +38,14 @@ export class Steady {
       p.x += (q.x - p.x) * a
       p.y += (q.y - p.y) * a
     })
+  }
+  /**
+   * How well the drawing can be trusted, 1 to 0. On a slow device a quick hand has moved on
+   * by the time it is found, and a drawing beside the hand is worse than none.
+   */
+  trust(now: number) {
+    const behind = Math.max(0, this.pace - STILL) * Math.max(0, now - this.t - AHEAD)
+    return Math.max(0, Math.min(1, 1.5 - behind / 0.045))
   }
   /** Where the hand is about to be, `now` in seconds. */
   at(now: number): P[] {

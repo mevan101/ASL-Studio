@@ -33,6 +33,8 @@ const TOLERANCE = {
   palm: 80, dir: 78,
   /** The weakest part must reach `part`, and all parts together `overall`. */
   part: 0.33, overall: 0.7,
+  /** With two hands one often hides the other's fingers. Set on WLASL, checked on clips kept back. */
+  overallBoth: 0.67,
   /** Faster than this, in metres a second, a hand is passing by and not posing. */
   rush: 0.35,
 }
@@ -368,7 +370,7 @@ export class Coach {
     const gates = (['shape', 'palm', 'place', 'move'] as const).filter((p) => scores[p] !== undefined)
     const worst = gates.reduce((a, b) => (scores[b]! < scores[a]! ? b : a))
     const overall = gates.reduce((s, p) => s + scores[p]!, 0) / gates.length
-    let ok = scores[worst]! >= TOLERANCE.part && overall >= TOLERANCE.overall && brushed > 0.6
+    let ok = scores[worst]! >= TOLERANCE.part && overall >= (twoHanded ? TOLERANCE.overallBoth : TOLERANCE.overall) && brushed > 0.6
 
     if (this.isStill) {
       // A still sign has to be held for a moment, not just passed through.

@@ -52,3 +52,17 @@ it('gets softer when that makes it smoother', () => {
   expect(run(p, () => 12 + 14 * p.sharp, 30)).toBeLessThan(1.6)
 })
 it('stays sharp when the screen itself is slow, like a phone saving power', () => expect(run(new Pace(3), () => 33.3, 30)).toBe(2))
+
+it('does not draw a hand that has moved on', () => {
+  const at = (speed: number, every = 0.2) => {
+    const s = new Steady()
+    for (let i = 0; i < 4; i++) s.push(Array.from({ length: 21 }, () => ({ x: 0.1 + speed * i * every, y: 0.5 })), 1 + i * every)
+    return s
+  }
+  const last = 1 + 3 * 0.2
+  expect(at(0).trust(last + 0.3)).toBe(1)
+  expect(at(0.4).trust(last + 0.05)).toBe(1)
+  expect(at(0.8).trust(last + 0.25)).toBe(0)
+  // Two pictures a second: too slow to follow, but still fast enough to know that it moved.
+  expect(at(0.5, 0.5).trust(2.5 + 0.3)).toBe(0)
+})

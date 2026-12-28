@@ -3,37 +3,16 @@
  *   LANDMARKS=dir npx vitest run --config scripts/real/vitest.config.ts
  * Tune on the "tuning" rows only. The "held back" signers are there to keep us honest.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { it, vi } from 'vitest'
 import { Coach } from '../../src/core/grade'
 import type { Obs } from '../../src/core/observe'
 import { rivalsOf } from '../../src/data/rivals'
 import { SIGN_LIST, SIGNS } from '../../src/data/signs'
-import { type FaceSeen, type HandSeen, readFace } from '../../src/vision/detect'
-import { Tracker } from '../../src/vision/tracker'
+import { load, tick } from './load'
 
-type P = [number, number, number]
-interface Recorded { w: number; h: number; fr: { h: [string, P[], P[], number?][]; f?: [Record<string, P>, Record<string, number>] | null }[] }
 const dir = process.env.LANDMARKS!
-const point = ([x, y, z]: P) => ({ x, y, z })
 
-/** Play recorded landmarks through the app's own tracker. */
-let clock = 1e6
-function load(file: string): Obs[] {
-  const d: Recorded = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8'))
-  const out: Obs[] = []
-  const t = new Tracker({ videoWidth: d.w, videoHeight: d.h } as HTMLVideoElement, () => {}, (f) => out.push(f.obs)) as unknown as {
-    sawHands(h: HandSeen[], t: number): void
-    sawFace(f: FaceSeen | undefined, t: number): void
-  }
-  clock += 5000
-  for (const { h, f } of d.fr) {
-    clock += 1000 / 15
-    t.sawFace(f ? readFace(Object.fromEntries(Object.entries(f[0]).map(([k, v]) => [k, point(v)])) as never, f[1]) : undefined, clock)
-    t.sawHands(h.map(([side, image, world, score]) => ({ image: image.map(point) as HandSeen['image'], world, right: side === 'Right', score: score ?? 1 })), clock)
-  }
-  return out
-}
 function leftHanded(o: Obs[]) {
   const seen = (s: 'left' | 'right') => o.map((x) => x[s]).filter((h) => !!h)
   const travel = (h: ReturnType<typeof seen>) => h.slice(1).reduce((d, x, i) => d + Math.hypot(x.palm[0] - h[i].palm[0], x.palm[1] - h[i].palm[1]), 0)
@@ -42,7 +21,7 @@ function leftHanded(o: Obs[]) {
 }
 
 it('scores the coach on real signers', { timeout: 600_000 }, () => {
-  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  vi.spyOn(performance, 'now').mockImplementation(tick)
   const words = SIGN_LIST.filter((s) => !['letters', 'numbers'].includes(s.topic) && !s.id.startsWith('cl_'))
   // SHARD=1/4 to 4/4 scores a quarter each, so that four can run at once.
   const [part, of] = (process.env.SHARD ?? '1/1').split('/').map(Number)
@@ -55,7 +34,7 @@ it('scores the coach on real signers', { timeout: 600_000 }, () => {
         for (const f of files) {
           const id = f.split('__')[0]
           if (!SIGNS[id] || f.includes('__test__') !== held || !!SIGNS[id].other !== two) continue
-          const o = load(f)
+          const o = load(`${dir}/${f}`)
           if (o.filter((x) => x.left || x.right).length < 4) continue
           const left = leftHanded(o)
           const passes = (q: string) => {
