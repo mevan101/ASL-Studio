@@ -57,6 +57,22 @@ export class Sides {
   }
 }
 
+/** Phones and small machines get a lighter picture: the tracker gains nothing from more pixels. */
+export function cameraWish(n: { userAgent?: string; deviceMemory?: number; hardwareConcurrency?: number } = navigator): MediaTrackConstraints {
+  const light = /Mobi|Android|iPhone|iPad/i.test(n.userAgent ?? '') || (n.deviceMemory ?? 8) <= 4 || (n.hardwareConcurrency ?? 8) <= 4
+  return { facingMode: 'user', width: { ideal: light ? 640 : 960 }, height: { ideal: light ? 480 : 720 }, frameRate: { ideal: 30, max: 30 } }
+}
+
+/** Some cameras refuse even hints. Then any picture at all is better than none. */
+async function openCamera() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: false, video: cameraWish() })
+  } catch (e) {
+    if ((e as DOMException)?.name !== 'OverconstrainedError') throw e
+    return navigator.mediaDevices.getUserMedia({ audio: false, video: true })
+  }
+}
+
 /** Milliseconds between looks at the face. */
 const FACE_EVERY = 66
 
@@ -83,7 +99,7 @@ export class Tracker {
       if (!navigator.mediaDevices) throw new Error('no media devices')
       // Models load while the camera starts. If they fail, the await below reports it.
       warmUp().catch(() => {})
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })
+      const stream = await openCamera()
       if (this.stopped) return stream.getTracks().forEach((t) => t.stop())
       this.stream = stream
       stream.getVideoTracks()[0].addEventListener('ended', () => !this.stopped && this.onState({ at: 'error', title: 'The camera was disconnected', fix: 'Plug it back in and try again.' }))

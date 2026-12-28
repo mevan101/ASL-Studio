@@ -23,7 +23,7 @@ export function Welcome() {
   }
   const steps: Step[] = [
     {
-      title: 'Hello! Wave back', text: 'That is your first sign. Touch your forehead and move your hand away, like a small salute.', sign: 'hello', paper: 'marigold',
+      title: 'Hello! Wave back', text: 'That is your first sign. Touch your fingertips near your temple and move your hand out, like a small salute.', sign: 'hello', paper: 'marigold',
       body: (next) => <Button icon={HandWaving} className="btn-big" onClick={next}>I waved</Button>,
     },
     {
