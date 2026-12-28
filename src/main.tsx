@@ -18,4 +18,7 @@ addEventListener('vite:preloadError', (e) => {
   location.reload()
 })
 
+// Nearly every page has a signer, so fetch the 3D code while the page is being built.
+void import('./signer/stage').catch(() => {})
+
 createRoot(document.getElementById('root')!).render(<App />)

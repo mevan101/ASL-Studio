@@ -1,7 +1,7 @@
 import { type Kind, load, type Look } from './detect'
 
 /** One model on its own thread, so that looking at the camera never holds up the page. */
-export type Ask = { kind: Kind; base: string } | { picture: ImageBitmap; t: number }
+export type Ask = { kind: Kind; base: string; cpu: boolean } | { picture: ImageBitmap; t: number }
 export type Answer = { ready: true } | { seen: unknown } | { failed: string }
 
 const page = self as unknown as { postMessage(a: Answer): void; onmessage: ((e: MessageEvent<Ask>) => void) | null; import?: (url: string) => Promise<void> }
@@ -17,7 +17,7 @@ let look: Look<Kind>
 page.onmessage = async ({ data }) => {
   try {
     if ('kind' in data) {
-      look = await load(data.kind, data.base, true)
+      look = await load(data.kind, data.base, true, data.cpu)
       page.postMessage({ ready: true })
     } else {
       const seen = look(data.picture, data.t)

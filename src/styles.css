@@ -288,9 +288,15 @@ button.pick-card:active:not(:disabled) { transform: scale(0.98); }
 .cam[data-small] .cam-note h2 { font-size: 1.05rem; }
 .cam[data-small] .cam-note[role=alert] > :is(svg, p) { display: none; }
 .cam[data-small] .cam-note .row { gap: 0.3rem; justify-content: center; }
-.cam[data-small] .cam-note .btn { min-height: 36px; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.cam[data-small] .cam-note .btn { min-height: 44px; padding: 0.3rem 0.7rem; font-size: 0.85rem; white-space: nowrap; }
 .cam[data-small] .cam-note[role='alert'] > p { display: none; }
 .me { position: relative; min-width: 0; min-height: 0; }
+/* Something is wrong with the camera: make room to say so, however small the picture is. */
+.me:has([role='alert']) .cam-note { position: static; padding: 0.8rem 0.6rem; }
+.me:has([role='alert']) :is(.cam, .cam-view) { height: auto; }
+.me:has([role='alert']) .cam-view { position: absolute; inset: 0; }
+.me:has([role='alert']) .me-bar { display: none; }
+.viewer > .me:has([role='alert']) { width: min(12rem, 60%); aspect-ratio: auto; }
 .me-bar { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity 160ms; }
 .me:is(:hover, :focus-within) .me-bar { opacity: 1; }
 @media (hover: none) { .me-bar { opacity: 1; } }

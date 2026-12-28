@@ -8,12 +8,15 @@ A blunt review of our own app, written on 24 December 2026 against version 1 and
 *Now:* the app and README say so openly, every dictionary entry links to video of real signers, and corrections need no coding. *Still needed:* a Deaf reviewer with the power to delete things. Until then, call this a practice partner, not a teacher.
 
 **2. The coach told fluent signers they were wrong two times out of three.** It passed every test we wrote, because we had tested it on our own cartoon. Then we played it recordings of real signers. It accepted 35% of their correct one-handed signs.
-*Now:* it accepts 74%, on signers it was not tuned on, and 83% in the kids' and seniors' modes. The price is that a different sign slips through about 5 to 7 times in 100, up from 1. *Still bad:* being wrong about 1 fluent signer in 4 is not good enough. No beginner has been tested, and two-handed signs made with both hands have not been tested on anyone. The numbers are in [RECOGNITION.md](RECOGNITION.md).
+*Now:* it accepts 74%, on signers it was not tuned on, and 83% in the kids' and seniors' modes. The price is that a different sign slips through about 5 to 7 times in 100, up from 1. *Still bad:* being wrong about 1 fluent signer in 4 is not good enough. No beginner has been tested. Two-handed signs made with both hands went from 59% to 69% when we finally tested them. The numbers are in [RECOGNITION.md](RECOGNITION.md).
 
 **3. The 3D signers are puppets.** Studies of signing avatars find that Deaf viewers rate computer-made ones poorly ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8866438/)). Ours used to push their hands through their own chest and flip their wrists between signs. A test now checks every sign and sentence for that. They still have small faces, and the face carries grammar in ASL. They are good for one thing: slowing a sign down and walking around it.
 *Still needed:* video of Deaf signers inside the lessons.
 
 **4. It cannot understand you.** In Talk, you choose a reply and the coach checks that one reply. It does not read free signing. Any app of this size that says it does is lying.
+
+**4b. The camera lost people who sat back.** A metre from a wide webcam the face was found one time in four, and further away never. The app then guessed where your body was, said nothing, and marked right places wrong. We had only tried it close up.
+*Now:* it searches the picture and follows your face, thin lines show that it sees you, and when tracking breaks down it starts again by itself. *Still weak:* dim rooms, and phones too slow for more than a few pictures a second. There the drawn hand fades out while yours moves fast, because a drawing beside your hand is worse than none.
 
 **5. The coach is weak exactly where beginners start.** It names M correctly 61% of the time and D 65%. It confuses fists. A learner who is right and told "wrong" will blame themselves.
 *Now:* "I got it, move on" appears after 9 to 14 seconds. *Still weak:* the letters themselves.

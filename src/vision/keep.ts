@@ -7,14 +7,26 @@ const apart = (a: HandSeen, b: HandSeen, aspect: number) => {
 }
 const palm = (h: HandSeen, aspect: number) => Math.hypot((h.image[0].x - h.image[9].x) * aspect, h.image[0].y - h.image[9].y)
 
-/** The model sometimes finds one hand twice. Keep the reading it is surer of. */
-export function single(hands: HandSeen[], aspect: number): HandSeen[] {
-  if (hands.length < 2) return hands
-  const [a, b] = hands
-  const tips = [4, 8, 12, 16, 20]
-  const same = tips.reduce((s, i) => s + Math.hypot((a.image[i].x - b.image[i].x) * aspect, a.image[i].y - b.image[i].y), 0) / tips.length
+const TIPS = [4, 8, 12, 16, 20]
+function same(a: HandSeen, b: HandSeen, aspect: number) {
+  const tips = TIPS.reduce((s, i) => s + Math.hypot((a.image[i].x - b.image[i].x) * aspect, a.image[i].y - b.image[i].y), 0) / TIPS.length
   const size = Math.max(palm(a, aspect), palm(b, aspect))
-  return apart(a, b, aspect) < size * 0.25 && same < size * 0.35 ? [a.score >= b.score ? a : b] : hands
+  return apart(a, b, aspect) < size * 0.25 && tips < size * 0.35
+}
+
+/**
+ * The learner's own hands, two at most. The model looks for spare ones, because then it finds
+ * a lost hand again at once. So one hand may come twice, and other people's hands may come too:
+ * keep the reading it is surer of, then the hands that were there before, then the nearest.
+ */
+export function mine(hands: HandSeen[], aspect: number, before: HandSeen[] = []): HandSeen[] {
+  const once = [...hands].sort((a, b) => b.score - a.score).filter((h, i, all) => !all.slice(0, i).some((o) => same(o, h, aspect)))
+  if (once.length > 2) {
+    const large = Math.max(...once.map((h) => palm(h, aspect)))
+    const worth = (h: HandSeen) => palm(h, aspect) / large + (before.some((o) => apart(o, h, aspect) < palm(h, aspect) * 1.2) ? 0.6 : 0)
+    once.sort((a, b) => worth(b) - worth(a)).length = 2
+  }
+  return hands.filter((h) => once.includes(h))
 }
 
 /** Milliseconds a covered hand is assumed to still be where it was. */

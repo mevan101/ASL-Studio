@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HandSeen } from '../src/vision/detect'
 import { Advisor, framingTip } from '../src/vision/framing'
-import { Keep, single } from '../src/vision/keep'
+import { Keep, mine } from '../src/vision/keep'
 
 /** A hand of palm length 0.12 around a point. */
 const hand = (x: number, y: number, right = true, score = 0.9): HandSeen => ({
@@ -31,8 +31,8 @@ describe('framing advice', () => {
 
 describe('two hands', () => {
   it('counts a hand found twice as one', () => {
-    expect(single([hand(0.5, 0.5, true, 0.6), hand(0.505, 0.5, false, 0.9)], 4 / 3)).toMatchObject([{ score: 0.9 }])
-    expect(single([hand(0.4, 0.5), hand(0.6, 0.5, false)], 4 / 3)).toHaveLength(2)
+    expect(mine([hand(0.5, 0.5, true, 0.6), hand(0.505, 0.5, false, 0.9)], 4 / 3)).toMatchObject([{ score: 0.9 }])
+    expect(mine([hand(0.4, 0.5), hand(0.6, 0.5, false)], 4 / 3)).toHaveLength(2)
   })
   const pair = (x: number, y: number) => [{ h: hand(x, 0.5), right: true }, { h: hand(y, 0.5, false), right: false }]
   const seen = (k: Keep, x: number, y: number, times = 5) => Array.from({ length: times }, (_, i) => k.push(pair(x, y), i * 40, 4 / 3))

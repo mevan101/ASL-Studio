@@ -2,15 +2,18 @@ import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { BrowLevel } from '../core/brow'
 import type { V3 } from '../core/vec'
 import { type BodyScale, bodyScale, observeHand, type Obs } from '../core/observe'
-import type { FaceSeen, HandSeen } from './detect'
-import { Keep, single } from './keep'
+import { type FaceSeen, type HandSeen, LOST, type P } from './detect'
+import { Keep, mine } from './keep'
 import { type Eyes, forget, warmUp } from './eyes'
+import { FaceFinder, WHOLE, type Zone } from './zone'
 
 export interface Frame {
   obs: Obs
   /** Raw hand points in 0..1 of the unmirrored picture, for drawing. */
   hands: { right: boolean; points: NormalizedLandmark[] }[]
   faceSeen: boolean
+  /** Outline, eyebrows and lips in 0..1 of the unmirrored picture, for drawing. */
+  face?: P[][]
   /** Where the learner's body is in the picture, to draw guides on it. */
   body: BodyScale
   aspect: number
@@ -73,6 +76,8 @@ async function openCamera() {
   }
 }
 
+/** Height of a face in metres, as `bodyScale` has it. */
+const FACE = 0.205
 /** Milliseconds between looks at the face. */
 const FACE_EVERY = 66
 
@@ -85,7 +90,14 @@ export class Tracker {
   private brow = new BrowLevel()
   private sides = new Sides()
   private keep = new Keep()
+  private finder = new FaceFinder()
+  private lastHands: HandSeen[] = []
   private lastFace: Obs['face']
+  private lines?: P[][]
+  /** Counts up whenever tracking starts again, so that an old round stops. */
+  private round = 0
+  /** Times that tracking or the camera was brought back without asking the learner. */
+  private rescues = 0
 
   constructor(
     private video: HTMLVideoElement,
@@ -102,18 +114,44 @@ export class Tracker {
       const stream = await openCamera()
       if (this.stopped) return stream.getTracks().forEach((t) => t.stop())
       this.stream = stream
-      stream.getVideoTracks()[0].addEventListener('ended', () => !this.stopped && this.onState({ at: 'error', title: 'The camera was disconnected', fix: 'Plug it back in and try again.' }))
+      stream.getVideoTracks()[0].addEventListener('ended', () => this.unplugged(stream))
       this.video.srcObject = stream
       await this.video.play()
-      this.onState({ at: 'loading', what: 'Loading the hand tracker' })
-      const m = await warmUp()
-      if (this.stopped) return
-      this.onState({ at: 'running' })
-      this.loop(m)
+      document.addEventListener('visibilitychange', this.back)
+      await this.track('Loading the hand tracker')
     } catch (e) {
       if (!this.stopped) this.onState(explain(e))
-      this.release()
+      this.stop()
     }
+  }
+
+  private async track(what: string) {
+    this.onState({ at: 'loading', what })
+    const m = await warmUp()
+    if (this.stopped) return
+    this.onState({ at: 'running' })
+    this.loop(m)
+  }
+
+  /** Phones pause the video when you leave the page, and do not always start it again. */
+  private back = () => {
+    if (!document.hidden && !this.stopped) void this.video.play().catch(() => {})
+  }
+
+  /** A phone takes the camera away for a call, or when the page has been away. Ask for it again once. */
+  private unplugged(stream: MediaStream) {
+    if (this.stopped || stream !== this.stream) return
+    if (this.rescues++ < 2) {
+      this.round++
+      this.release()
+      const again = () => {
+        if (document.hidden) return document.addEventListener('visibilitychange', again, { once: true })
+        if (!this.stopped) void this.start()
+      }
+      return again()
+    }
+    this.onState({ at: 'error', title: 'The camera was disconnected', fix: 'Plug it back in and try again.' })
+    this.stop()
   }
 
   /**
@@ -122,22 +160,30 @@ export class Tracker {
    */
   private loop(eyes: Eyes) {
     const v = this.video
+    const round = ++this.round
     const stamp = { hands: 0, face: 0 }
     const busy = { hands: false, face: false }
     let nextFace = 0
     const fail = (e: unknown) => {
-      if (this.stopped) return
+      if (this.stopped || round !== this.round) return
+      this.round++
       console.error(e)
-      forget()
-      this.onState({ at: 'error', title: 'The hand tracker stopped', fix: 'Try again. If it keeps happening, close other tabs that use a lot of graphics.' })
-      this.stop()
+      // Mostly the graphics chip. Carry on without it: the learner only sees a short wait.
+      forget(!String(e).includes(LOST))
+      const giveUp = () => {
+        if (this.stopped) return
+        this.onState({ at: 'error', title: 'The hand tracker stopped', fix: 'Try again. If it keeps happening, close other tabs that use a lot of graphics.' })
+        this.stop()
+      }
+      if (this.rescues++ < 2) this.track('Waking up the hand tracker').catch(giveUp)
+      else giveUp()
     }
-    const look = async <K extends keyof Eyes>(kind: K, use: (seen: Awaited<ReturnType<Eyes[K]['see']>>, t: number) => void) => {
+    const look = async <K extends keyof Eyes>(kind: K, zone: Zone, use: (seen: Awaited<ReturnType<Eyes[K]['see']>>, t: number) => void) => {
       busy[kind] = true
       const t = (stamp[kind] = Math.max(stamp[kind] + 1, performance.now()))
       try {
-        const seen = await eyes[kind].see(v, t)
-        if (!this.stopped) use(seen as Awaited<ReturnType<Eyes[K]['see']>>, t)
+        const seen = await eyes[kind].see(v, t, zone)
+        if (!this.stopped && round === this.round) use(seen as Awaited<ReturnType<Eyes[K]['see']>>, t)
       } catch (e) {
         fail(e)
       }
@@ -145,24 +191,42 @@ export class Tracker {
       return performance.now() - t
     }
     const step = () => {
-      if (this.stopped) return
+      if (this.stopped || round !== this.round) return
       if (v.readyState >= 2 && v.videoWidth && !document.hidden) {
-        if (!busy.hands) void look('hands', (seen, t) => this.sawHands(seen, t))
+        if (!busy.hands) void look('hands', WHOLE, (seen, t) => this.sawHands(seen, t))
         if (!busy.face && performance.now() >= nextFace) {
           // The face moves less than the hands: 15 looks a second are plenty, and on a slow
           // device it rests as long as it worked, so the hands get their turn.
-          void look('face', (seen, t) => this.sawFace(seen, t)).then((took) => (nextFace = performance.now() + Math.max(FACE_EVERY - took, took > FACE_EVERY ? took : 0)))
+          const zone = this.finder.next
+          void look('face', zone, (seen, t) => this.sawFace(seen, t, zone)).then((took) => (nextFace = performance.now() + Math.max(FACE_EVERY - took, took > FACE_EVERY ? took : 0)))
         }
       }
-      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(step)
-      else requestAnimationFrame(step)
+      wait()
+    }
+    // The browser says when there is a new picture. Some forget to after the video has moved
+    // to another part of the page, so look now and then anyway.
+    const wait = () => {
+      let went = false
+      const go = () => {
+        if (went) return
+        went = true
+        clearTimeout(late)
+        step()
+      }
+      const late = setTimeout(go, 500)
+      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(go)
+      else requestAnimationFrame(go)
     }
     step()
   }
 
-  private sawFace(f: FaceSeen | undefined, now: number) {
-    if (!f) return
-    const next = bodyScale(f.box, this.aspect)
+  private sawFace(f: FaceSeen | undefined, now: number, zone: Zone = WHOLE) {
+    const whole = (p: P) => ({ x: zone.x + p.x * zone.w, y: zone.y + p.y * zone.h })
+    const box = f && { chin: whole(f.box.chin), top: whole(f.box.top), sideA: whole(f.box.sideA), sideB: whole(f.box.sideB) }
+    const next = box && bodyScale(box, this.aspect)
+    this.finder.saw(box && next && { x: (box.sideA.x + box.sideB.x) / 2, y: (box.chin.y + box.top.y) / 2, size: FACE / next.metres }, this.aspect)
+    this.lines = f?.lines.map((l) => l.map(whole))
+    if (!f || !next) return
     const k = this.body ? 0.35 : 1
     const b = this.body ?? next
     this.body = { metres: b.metres + (next.metres - b.metres) * k, x: b.x + (next.x - b.x) * k, y: b.y + (next.y - b.y) * k }
@@ -176,7 +240,8 @@ export class Tracker {
 
   private sawHands(found: HandSeen[], now: number) {
     const aspect = this.aspect
-    const once = single(found, aspect)
+    const once = mine(found, aspect, this.lastHands)
+    this.lastHands = once
     const sides = this.sides.label(once.map((h) => ({ x: h.image[9].x, y: h.image[9].y, right: h.right, score: h.score })), now)
     const seen = this.keep.push(once.map((h, i) => ({ h, right: sides[i] })), now, aspect)
     const faceSeen = now - this.bodyAt < 1800 && !!this.body
@@ -190,16 +255,18 @@ export class Tracker {
       if (right) obs.right ??= o
       else obs.left ??= o
     })
-    this.onFrame({ obs, hands, faceSeen, body, aspect })
+    this.onFrame({ obs, hands, faceSeen, face: this.lines, body, aspect })
   }
 
   private release() {
     this.stream?.getTracks().forEach((t) => t.stop())
+    // Another tracker may have the video by now.
+    if (this.stream && this.video.srcObject === this.stream) this.video.srcObject = null
     this.stream = undefined
-    this.video.srcObject = null
   }
   stop() {
     this.stopped = true
+    document.removeEventListener('visibilitychange', this.back)
     this.release()
   }
 }

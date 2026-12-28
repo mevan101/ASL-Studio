@@ -81,6 +81,13 @@ function Pages() {
     const t = setTimeout(() => void lessonPage().catch(() => {}), 1500)
     return () => clearTimeout(t)
   }, [])
+  // The same for the camera, for those who use it.
+  const { camera } = useProfile()
+  useEffect(() => {
+    if (camera !== 'on') return
+    const t = setTimeout(() => void import('./vision/eyes').then((m) => m.fetchAhead()).catch(() => {}), 3000)
+    return () => clearTimeout(t)
+  }, [camera])
   useEffect(() => {
     scrollTo(0, 0)
     // Each game names its own page.
